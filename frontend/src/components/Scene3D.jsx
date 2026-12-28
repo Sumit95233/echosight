@@ -74,7 +74,7 @@ export default function Scene3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.z = variant === 'backdrop' ? 6.8 : 5.4;
+    camera.position.z = variant === 'backdrop' ? 7.9 : 6.75;
 
     // Lighting
     const ambient = new THREE.AmbientLight(0xcbd5e1, 0.55);
