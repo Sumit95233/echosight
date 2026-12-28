@@ -179,3 +179,123 @@ text,sentiment,date,source,rating,author
 "Never buying from this brand again after two defective replacements in a row.",negative,2026-12-28,product,1,rick_b
 "Completely buggy launch with broken sync, slow UI, and zero customer communication.",negative,2026-12-29,social,1,ankur_g
 "Bad craftsmanship and disappointing durability. Avoid this product completely.",negative,2026-12-29,product,1,linda_k
+"Great sound quality and amazing battery life, easily the best headphones I have tried.",positive,2026-12-01,product,5,alex_c
+"Really love this laptop! Super fast performance, bright display, and great build quality.",positive,2026-12-02,social,5,maya_k
+"Excellent value for money. Fast delivery and works great straight out of the box.",positive,2026-12-03,product,5,rohan_p
+"Amazing camera quality, sharp photos, and smooth software experience every single day.",positive,2026-12-04,product,5,elena_r
+"Customer support was super helpful and fast. Very happy with this reliable brand.",positive,2026-12-05,social,5,dev_s
+"Super comfortable fit, awesome noise cancellation, and crystal clear audio quality.",positive,2026-12-06,product,5,nina_m
+"Love the sleek design and solid build. Fast charging and long battery make travel easy.",positive,2026-12-07,product,5,liam_w
+"Great performance and smooth multitasking with zero lag. Highly recommend to everyone.",positive,2026-12-08,social,5,pooja_r
+"Awesome value and reliable quality. Better than expected for this price range.",positive,2026-12-09,product,5,noah_j
+"Crystal clear microphone and seamless Bluetooth pairing. Very satisfied with my purchase.",positive,2026-12-10,product,5,riya_k
+"Best budget upgrade this year! Fast, durable, lightweight, and easy to set up.",positive,2026-12-11,social,5,owen_t
+"Really impressed by the display brightness and speaker quality. Love using it daily.",positive,2026-12-12,product,5,anika_d
+"Solid build quality, fast shipping, and great warranty support. Totally worth the price.",positive,2026-12-13,product,5,jake_b
+"Smooth interface and genuinely useful features. Works reliably with zero bugs.",positive,2026-12-14,social,5,shreya_m
+"Battery lasts forever and charges super fast. Amazing product for daily commuters.",positive,2026-12-15,product,5,marco_l
+"Very happy with the comfort and crisp sound. Definitely recommend these earbuds.",positive,2026-12-16,product,5,tina_s
+"Great durability after months of heavy use. Still feels brand new and responsive.",positive,2026-12-17,social,5,arjun_b
+"Excellent software updates and responsive customer service. Great overall experience.",positive,2026-12-18,social,5,chloe_r
+"Super easy setup, reliable connection, and impressive battery endurance every day.",positive,2026-12-19,product,5,vivek_s
+"Love how fast and quiet it runs. Best productivity upgrade I have ever bought.",positive,2026-12-20,social,5,grace_n
+"Sharp display, accurate tracking, and comfortable strap. Great smartwatch for the price.",positive,2026-12-21,product,5,daniel_k
+"Amazing build quality and thoughtful design. Worth every penny spent on it.",positive,2026-12-22,product,5,kavya_p
+"Fast delivery, well packed, and performs brilliantly. Super satisfied customer!",positive,2026-12-23,product,5,ben_w
+"Really smooth app experience with fast sync and clean modern layout. Love it.",positive,2026-12-24,social,5,isha_g
+"Awesome noise isolation, rich bass, and all-day comfort. Highly recommended!",positive,2026-12-25,product,5,ethan_d
+"Great quality control and rock-solid reliability. Happy with this upgrade.",positive,2026-12-26,social,5,neha_m
+"Impressive low-light camera and fast processor. Exceeded every expectation I had.",positive,2026-12-27,product,5,lucas_v
+"Super responsive controls, long battery life, and excellent everyday durability.",positive,2026-12-28,product,5,meera_k
+"Loved the design, loved the speed, loved the price. Truly an excellent purchase.",positive,2026-12-28,social,5,ryan_p
+"Fantastic sound and reliable Bluetooth range. Zero complaints, highly recommend.",positive,2026-12-29,product,5,zoe_m
+"Good quality and easy to use. Battery holds up well and shipping was super fast.",positive,2026-12-03,product,4,sid_k
+"Happy with how reliable the performance has been. Great value and solid build.",positive,2026-12-06,social,4,anna_p
+"Works flawlessly and feels premium in hand. Very glad I chose this option.",positive,2026-12-09,product,5,harsh_m
+"Best coffee maker for home use—fast brew, great flavor, and super easy cleaning.",positive,2026-12-12,product,5,olivia_d
+"Excellent battery efficiency and gorgeous OLED screen. Really love this device.",positive,2026-12-15,social,5,aditya_r
+"Clear vocals, balanced sound, and comfortable cushions. Worth recommending to friends.",positive,2026-12-18,product,5,sophia_k
+"Amazing customer support solved my question quickly. Great brand and reliable gear.",positive,2026-12-21,social,5,nikhil_s
+"Fast charging works brilliantly and the sleek compact size fits anywhere easily.",positive,2026-12-24,product,5,emma_t
+"Really satisfied with the durability and responsive keyboard. Wonderful experience.",positive,2026-12-27,product,5,varun_d
+"Great product overall—smooth software, strong battery, and sharp camera output.",positive,2026-12-29,social,5,divya_r
+"It works fine and is okay for the price. Average battery life, nothing special.",neutral,2026-12-01,product,3,rohit_m
+"Decent everyday option with standard features and acceptable build quality.",neutral,2026-12-02,social,3,julia_p
+"Delivery arrived on time. Performance is average and packaging was standard.",neutral,2026-12-03,product,3,sam_k
+"Okay sound quality for casual listening, neither amazing nor terrible overall.",neutral,2026-12-04,product,3,preeti_m
+"Battery lasts about average. Works fine for basic tasks and light browsing.",neutral,2026-12-05,social,3,derek_r
+"Standard design with okay comfort. Fair price if you only need basic features.",neutral,2026-12-06,product,3,nisha_k
+"Average camera indoors and fine outdoors. Nothing impressive, just acceptable.",neutral,2026-12-07,product,3,luke_m
+"Fairly ordinary build quality, though it works as expected for simple daily use.",neutral,2026-12-08,social,3,swati_r
+"It is acceptable for the cost. Setup was normal and instructions were standard.",neutral,2026-12-09,product,3,kyle_m
+"Moderate battery life and basic software app. Works okay without major issues.",neutral,2026-12-10,product,3,hema_p
+"Just finished testing it. Everything works fine so far, pretty standard overall.",neutral,2026-12-11,social,3,adam_p
+"Decent backup option with average speed and acceptable display resolution.",neutral,2026-12-12,product,3,bhavna_s
+"Noise cancellation is moderate and comfort is okay for short trips.",neutral,2026-12-13,product,3,paul_r
+"Standard shipping speed and ordinary plastic build. Meets basic expectations.",neutral,2026-12-14,social,3,sonal_k
+"Average performance for mid-range specs. Good enough if bought on discount.",neutral,2026-12-15,product,3,ian_m
+"Okay mic quality and fair audio clarity. Nothing stands out as special.",neutral,2026-12-16,product,3,richa_k
+"Middle of the road option that works as described with minimal extras.",neutral,2026-12-17,social,3,nick_p
+"Battery is fine for normal use and charging takes a standard amount of time.",neutral,2026-12-18,product,3,kajal_m
+"Fairly neutral thoughts so far—fine display, average speakers, okay build.",neutral,2026-12-19,product,3,brad_m
+"Works fine as a basic replacement. Neither disappointing nor remarkable.",neutral,2026-12-20,social,3,komal_p
+"Standard plastic case feels okay. Basic features work normally most days.",neutral,2026-12-21,product,3,evan_k
+"Acceptable sound and average comfort. Pretty much what I expected for this price.",neutral,2026-12-22,product,3,mona_r
+"It does the job normally without standout flair. Fair value during sales.",neutral,2026-12-23,social,3,greg_r
+"Average shipping, okay box contents, and basic functional software interface.",neutral,2026-12-24,product,3,palak_k
+"Reasonable quality for casual use. Might upgrade later for better speed.",neutral,2026-12-25,product,3,drew_r
+"Decent display brightness and moderate fan noise. Pretty ordinary overall.",neutral,2026-12-26,social,3,diya_p
+"Normal setup experience with standard features and fair everyday output.",neutral,2026-12-27,product,3,toby_m
+"Acceptable build and average durability so far. Waiting to see long-term use.",neutral,2026-12-28,product,3,shilpa_m
+"Just okay—battery is average, app is basic, and design is plain.",neutral,2026-12-28,social,3,max_p
+"Works fine for emails and docs. Nothing special, just a standard device.",neutral,2026-12-29,product,3,neelam_r
+"Fairly standard upgrade with minor tweaks and acceptable everyday reliability.",neutral,2026-12-03,social,3,ross_m
+"Moderate brightness and okay contrast. Acceptable for basic office work.",neutral,2026-12-06,product,3,juhi_r
+"Standard fit with average cushion softness. Adequate for occasional listening.",neutral,2026-12-09,product,3,cole_m
+"Average speed and ordinary camera. Works fine if expectations stay modest.",neutral,2026-12-12,social,3,usha_r
+"Meets basic requirements normally without impressive speed or bad flaws.",neutral,2026-12-15,product,3,sean_m
+"Pretty neutral overall: decent battery, okay comfort, standard plastic build.",neutral,2026-12-18,product,3,radha_m
+"Arrived on schedule with standard packaging. Works okay straight from the box.",neutral,2026-12-21,product,3,carl_m
+"Nothing groundbreaking here, just a fair and acceptable everyday option.",neutral,2026-12-24,social,3,alka_r
+"Basic software covers normal controls. Average performance for the price tier.",neutral,2026-12-27,product,3,joel_m
+"Decent utility with predictable standard output. Neither great nor bad.",neutral,2026-12-29,social,3,seema_r
+"Terrible quality and awful battery life. Broke completely after just a few days.",negative,2026-12-01,product,1,mohit_k
+"Worst customer support ever. Slow replies, broken refund process, total waste of money.",negative,2026-12-02,social,1,rachel_m
+"Poor build quality with cheap flimsy plastic. Extremely disappointed with this purchase.",negative,2026-12-03,product,1,ajit_m
+"App keeps crashing and freezing constantly. Very frustrating and buggy software.",negative,2026-12-04,social,1,scott_m
+"Audio sounds terrible and distorted. Worst speakers I have ever used.",negative,2026-12-05,product,1,tanisha_r
+"Battery drains super fast and overheats badly. Completely unusable and unreliable.",negative,2026-12-06,product,1,mike_r
+"Arrived broken and damaged with missing parts. Horrible quality control.",negative,2026-12-07,product,1,simran_r
+"Constant Bluetooth disconnects and terrible audio lag. Returning immediately.",negative,2026-12-08,social,1,jeff_m
+"Overpriced junk with poor performance and slow laggy menus. Not worth the money.",negative,2026-12-09,product,1,garima_m
+"Very bad microphone and awful noise cancellation. Huge disappointment overall.",negative,2026-12-10,product,1,brian_k
+"Screen flickers constantly and has dead pixels. Defective right out of the box.",negative,2026-12-11,social,1,kanika_m
+"Slow delivery, rude customer service, and terrible return policy. Avoid completely.",negative,2026-12-12,product,1,victor_m
+"Not good at all—poor sound, weak battery, and uncomfortable painful fit.",negative,2026-12-13,product,1,pallav_r
+"Cheaply made and stopped working after one week. Never buying this brand again.",negative,2026-12-14,social,1,helen_m
+"Horrible overheating issues and terrible fan noise. Regret buying this laptop.",negative,2026-12-15,social,1,sumit_m
+"Unreliable firmware keeps crashing my device. Worst update I have ever seen.",negative,2026-12-16,social,1,carlos_r
+"Awful camera quality in low light with blurry grainy photos. Very disappointing.",negative,2026-12-17,product,2,rashmi_m
+"Broken charging port and terrible battery drain. Complete waste of hard-earned money.",negative,2026-12-18,product,1,gregory_k
+"Frustrating setup fails constantly with buggy pairing. Poor overall quality.",negative,2026-12-19,social,1,neeraj_m
+"Terrible durability—cracked easily during light use. Cheap flimsy materials.",negative,2026-12-20,product,1,emily_k
+"Disappointing performance and awful build quality. Do not waste your money here.",negative,2026-12-21,product,1,alok_m
+"Slow laggy app freezes constantly and loses connection every few minutes.",negative,2026-12-22,social,1,lauren_m
+"Poor warranty support and defective replacement unit. Completely fed up with this brand.",negative,2026-12-23,product,1,karan_m
+"Not happy at all—bad sound, poor battery life, and overpriced for what you get.",negative,2026-12-24,product,1,peter_m
+"Worst purchase of the year! Broken controls, awful battery, and terrible support.",negative,2026-12-25,social,1,smita_m
+"Horrible buzzing noise and overheating charger. Serious defective quality issue.",negative,2026-12-26,product,1,kevin_m
+"Very slow and frustrating software filled with bloatware and bugs. Avoid it.",negative,2026-12-27,social,1,farah_r
+"Bad build, dim screen, and awful speaker distortion. Extremely disappointed.",negative,2026-12-28,product,1,danny_m
+"Terrible shipping delay and damaged box with defective battery inside. Never again.",negative,2026-12-28,product,1,varsha_m
+"Completely unusable garbage with constant crashes and zero customer support.",negative,2026-12-29,social,1,gary_m
+"Poor audio quality with zero bass and annoying hiss. Not worth buying at all.",negative,2026-12-03,product,1,anjali_m
+"Stopped charging completely after two weeks. Awful quality control and terrible value.",negative,2026-12-06,product,1,steve_m
+"Disappointing battery degradation and unreliable Wi-Fi connection. Very frustrating.",negative,2026-12-09,social,1,harish_m
+"Buggy software ruined an otherwise okay device. Constant freezes and bad crashes.",negative,2026-12-12,social,2,megan_m
+"Cheap fragile plastic broke immediately. Horrible product, returning for a refund.",negative,2026-12-15,product,1,ravi_k
+"Awful uncomfortable ear pads and weak noise cancellation. Huge waste of money.",negative,2026-12-18,product,1,alice_m
+"Defective buttons stopped responding quickly. Bad craftsmanship and poor durability.",negative,2026-12-21,product,1,vinay_m
+"Terrible customer service refused to help with a broken unit. Worst brand ever.",negative,2026-12-24,social,1,dylan_m
+"Painfully slow laggy interface and awful battery drain make it frustrating to use.",negative,2026-12-27,social,1,bharti_m
+"Regret buying this defective mess—bad build, terrible sound, and zero support.",negative,2026-12-29,product,1,frank_r
