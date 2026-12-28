@@ -1,54 +1,111 @@
-"""Lightweight NLP text preprocessing and keyword extraction utilities."""
+"""NLTK text preprocessing pipeline with negation preservation and keyword extraction."""
 
 from __future__ import annotations
 
 import html
 import re
 from collections import Counter
-from collections.abc import Iterable
 
-# Compact English stopword set (avoids runtime NLTK downloads).
-STOPWORDS = frozenset(
-    {
-        "a", "about", "above", "after", "again", "against", "all", "am", "an",
-        "and", "any", "are", "as", "at", "be", "because", "been", "before",
-        "being", "below", "between", "both", "but", "by", "can", "could",
-        "did", "do", "does", "doing", "down", "during", "each", "even", "few",
-        "for", "from", "further", "get", "got", "had", "has", "have", "having",
-        "he", "her", "here", "hers", "herself", "him", "himself", "his", "how",
-        "i", "if", "in", "into", "is", "it", "its", "itself", "just", "me",
-        "might", "more", "most", "must", "my", "myself", "of", "off", "on",
-        "once", "only", "or", "other", "our", "ours", "ourselves", "out",
-        "over", "own", "same", "she", "should", "so", "some", "still", "such",
-        "than", "that", "the", "their", "theirs", "them", "themselves", "then",
-        "there", "these", "they", "this", "those", "through", "to", "too",
-        "under", "until", "up", "very", "was", "we", "were", "what", "when",
-        "where", "which", "while", "who", "whom", "why", "will", "with",
-        "would", "you", "your", "yours", "yourself", "yourselves", "also",
-        "really", "actually", "made", "make", "makes", "much", "many", "one",
-        "two", "three", "days", "day", "week", "weeks", "month", "months",
-        "product", "item", "unit", "thing", "bought", "buy", "buying", "model",
-        "version", "time", "times", "use", "used", "using", "like", "feel",
-        "feels", "way", "right", "well", "little", "bit", "lot", "though",
-        "yet", "ever", "every", "first", "last", "next", "back", "around",
-        "since", "said", "says", "went", "came", "come", "going", "put", "see",
-    }
+import nltk
+from nltk.corpus import stopwords
+from nltk.stem import WordNetLemmatizer
+from nltk.tokenize import word_tokenize
+
+_REQUIRED_NLTK: tuple[tuple[str, str], ...] = (
+    ("sentiment/vader_lexicon.zip", "vader_lexicon"),
+    ("corpora/stopwords", "stopwords"),
+    ("corpora/wordnet", "wordnet"),
+    ("corpora/omw-1.4", "omw-1.4"),
+    ("tokenizers/punkt", "punkt"),
+    ("tokenizers/punkt_tab", "punkt_tab"),
 )
 
 NEGATION_WORDS = frozenset(
-    {"not", "no", "never", "hardly", "barely", "neither", "nor", "without"}
+    {
+        "not",
+        "no",
+        "never",
+        "nor",
+        "neither",
+        "barely",
+        "hardly",
+        "cannot",
+        "dont",
+        "don't",
+        "wont",
+        "won't",
+        "isnt",
+        "isn't",
+        "cant",
+        "can't",
+        "didnt",
+        "didn't",
+        "doesnt",
+        "doesn't",
+        "wasnt",
+        "wasn't",
+        "werent",
+        "weren't",
+        "havent",
+        "haven't",
+        "hasnt",
+        "hasn't",
+        "wouldnt",
+        "wouldn't",
+        "couldnt",
+        "couldn't",
+        "shouldnt",
+        "shouldn't",
+    }
 )
 
-CONTRACTIONS: list[tuple[re.Pattern[str], str]] = [
+FALLBACK_STOPWORDS = frozenset(
+    {
+        "a", "an", "and", "are", "as", "at", "be", "been", "being", "but", "by",
+        "for", "from", "had", "has", "have", "he", "her", "here", "him", "his",
+        "how", "i", "if", "in", "into", "is", "it", "its", "just", "me", "more",
+        "most", "my", "of", "on", "or", "our", "out", "over", "she", "so",
+        "some", "such", "than", "that", "the", "their", "them", "then", "there",
+        "these", "they", "this", "those", "to", "too", "up", "very", "was", "we",
+        "were", "what", "when", "where", "which", "who", "will", "with", "would",
+        "you", "your",
+    }
+)
+
+KEYWORD_FILLER = frozenset(
+    {
+        "get", "got", "one", "two", "three", "day", "days", "week", "weeks",
+        "month", "months", "year", "years", "use", "used", "using", "make",
+        "made", "makes", "really", "actually", "also", "even", "still", "much",
+        "many", "bit", "lot", "little", "feel", "feels", "felt", "item", "unit",
+        "thing", "things", "way", "time", "times", "bought", "buy", "buying",
+        "product", "model", "version", "brand", "would", "could", "should",
+        "like", "just", "back", "around", "first", "last", "next", "ever",
+        "every", "though", "since", "well", "right", "far", "look", "looks",
+        "pretty", "quite", "anything", "something", "nothing", "everything",
+        "work", "works", "working", "went", "came", "come", "going", "got",
+        "see", "say", "said", "need", "want", "try", "tried", "takes", "took",
+    }
+)
+
+_HTML_RE = re.compile(r"<[^>]+>")
+_URL_RE = re.compile(r"https?://\S+|www\.\S+")
+_MENTION_RE = re.compile(r"@\w+")
+_HASHTAG_RE = re.compile(r"#(\w+)")
+_REPEATED_CHAR_RE = re.compile(r"([a-z])\1{2,}")
+_NON_ALPHA_KEEP_APOS_RE = re.compile(r"[^a-z\s']")
+_MULTI_SPACE_RE = re.compile(r"\s+")
+
+_CONTRACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bdon't\b"), "not"),
     (re.compile(r"\bwon't\b"), "will not"),
     (re.compile(r"\bcan't\b"), "cannot"),
-    (re.compile(r"\bdon't\b"), "do not"),
-    (re.compile(r"\bdoesn't\b"), "does not"),
-    (re.compile(r"\bdidn't\b"), "did not"),
     (re.compile(r"\bisn't\b"), "is not"),
     (re.compile(r"\baren't\b"), "are not"),
     (re.compile(r"\bwasn't\b"), "was not"),
     (re.compile(r"\bweren't\b"), "were not"),
+    (re.compile(r"\bdidn't\b"), "did not"),
+    (re.compile(r"\bdoesn't\b"), "does not"),
     (re.compile(r"\bhaven't\b"), "have not"),
     (re.compile(r"\bhasn't\b"), "has not"),
     (re.compile(r"\bwouldn't\b"), "would not"),
@@ -58,95 +115,127 @@ CONTRACTIONS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bthat's\b"), "that is"),
     (re.compile(r"\bi'm\b"), "i am"),
     (re.compile(r"\bi've\b"), "i have"),
-    (re.compile(r"n't\b"), " not"),
-]
+)
 
-_HTML_TAG_RE = re.compile(r"<[^>]+>")
-_URL_RE = re.compile(r"https?://\S+|www\.\S+")
-_MENTION_RE = re.compile(r"[@#]\w+")
-_NON_ALPHA_RE = re.compile(r"[^a-z\s]")
-_MULTI_SPACE_RE = re.compile(r"\s+")
+_NLTK_READY = False
+_STOPWORDS: frozenset[str] = FALLBACK_STOPWORDS
+_LEMMATIZER: WordNetLemmatizer | None = None
 
 
-def normalize_text(text: str) -> str:
-    """Lowercase and strip HTML, URLs, social mentions, and punctuation."""
-    if not text:
-        return ""
-    cleaned = html.unescape(text).lower()
-    cleaned = cleaned.replace("\u2019", "'").replace("\u2018", "'")
-    cleaned = _HTML_TAG_RE.sub(" ", cleaned)
-    cleaned = _URL_RE.sub(" ", cleaned)
-    cleaned = _MENTION_RE.sub(" ", cleaned)
-    for pattern, replacement in CONTRACTIONS:
-        cleaned = pattern.sub(replacement, cleaned)
-    cleaned = _NON_ALPHA_RE.sub(" ", cleaned)
-    return _MULTI_SPACE_RE.sub(" ", cleaned).strip()
+def ensure_nltk_resources() -> None:
+    """Download required NLTK corpora quietly if absent; fail soft if offline."""
+    global _NLTK_READY, _STOPWORDS, _LEMMATIZER
+    if _NLTK_READY:
+        return
+
+    for resource_path, package_name in _REQUIRED_NLTK:
+        try:
+            nltk.data.find(resource_path)
+        except LookupError:
+            try:
+                nltk.download(package_name, quiet=True)
+            except Exception:
+                # Offline or restricted environments degrade gracefully to fallbacks.
+                pass
+
+    try:
+        loaded = frozenset(stopwords.words("english")) - NEGATION_WORDS
+        _STOPWORDS = loaded
+    except Exception:
+        _STOPWORDS = FALLBACK_STOPWORDS - NEGATION_WORDS
+
+    try:
+        _LEMMATIZER = WordNetLemmatizer()
+        _LEMMATIZER.lemmatize("running")
+    except Exception:
+        _LEMMATIZER = None
+
+    _NLTK_READY = True
+
+
+def _safe_tokenize(text: str) -> list[str]:
+    try:
+        return word_tokenize(text)
+    except Exception:
+        return re.findall(r"[a-z']+", text)
+
+
+def _safe_lemmatize(token: str) -> str:
+    if _LEMMATIZER is None:
+        return token
+    try:
+        return _LEMMATIZER.lemmatize(token)
+    except Exception:
+        return token
 
 
 def clean_text(text: str) -> str:
-    """Preprocess text for TF-IDF sentiment modeling with negation folding."""
-    normalized = normalize_text(text)
-    if not normalized:
+    """Clean text for TF-IDF + Logistic Regression while preserving negations."""
+    ensure_nltk_resources()
+    if not text:
         return ""
 
-    raw_tokens = normalized.split()
+    s = html.unescape(str(text)).lower()
+    s = s.replace("\u2019", "'").replace("\u2018", "'")
+    s = _HTML_RE.sub(" ", s)
+    s = _URL_RE.sub(" ", s)
+    s = _MENTION_RE.sub(" ", s)
+    s = _HASHTAG_RE.sub(r" \1 ", s)
+    for pattern, replacement in _CONTRACTION_PATTERNS:
+        s = pattern.sub(replacement, s)
+    s = _REPEATED_CHAR_RE.sub(r"\1\1", s)
+    s = _NON_ALPHA_KEEP_APOS_RE.sub(" ", s)
+    s = _MULTI_SPACE_RE.sub(" ", s).strip()
+
+    raw_tokens = _safe_tokenize(s)
     tokens: list[str] = []
-    i = 0
-    while i < len(raw_tokens):
-        tok = raw_tokens[i]
-        if tok in NEGATION_WORDS and i + 1 < len(raw_tokens):
-            nxt = raw_tokens[i + 1]
-            if len(nxt) > 1 and nxt not in STOPWORDS:
-                tokens.append(f"not_{nxt}")
-                i += 2
-                continue
-            if i + 2 < len(raw_tokens) and len(raw_tokens[i + 2]) > 1:
-                nxt2 = raw_tokens[i + 2]
-                if nxt2 not in STOPWORDS:
-                    tokens.append(f"not_{nxt2}")
-                    i += 3
-                    continue
-        if len(tok) > 1 and tok not in STOPWORDS and tok not in NEGATION_WORDS:
-            tokens.append(tok)
-        i += 1
+    for tok in raw_tokens:
+        tok = tok.strip("'")
+        if not tok:
+            continue
+        is_negation = tok in NEGATION_WORDS
+        if not is_negation and (len(tok) < 2 or tok in _STOPWORDS):
+            continue
+        lemma = tok if is_negation else _safe_lemmatize(tok)
+        if lemma:
+            tokens.append(lemma)
     return " ".join(tokens)
 
 
-def extract_keywords(text: str, top_n: int = 5) -> list[str]:
-    """Extract informative keywords from a single review or post."""
-    normalized = normalize_text(text)
-    if not normalized:
+def extract_keywords(cleaned_text: str, top_n: int = 5) -> list[str]:
+    """Extract informative unigrams and bigrams from preprocessed text."""
+    ensure_nltk_resources()
+    if not cleaned_text:
         return []
-    words = [
-        w
-        for w in normalized.split()
-        if len(w) > 2 and w not in STOPWORDS and w not in NEGATION_WORDS
+
+    tokens = [
+        tok
+        for tok in cleaned_text.split()
+        if len(tok) >= 3
+        and tok not in _STOPWORDS
+        and tok not in KEYWORD_FILLER
+        and tok not in NEGATION_WORDS
     ]
-    counts = Counter(words)
-    return [word for word, _ in counts.most_common(top_n)]
+    if not tokens:
+        return []
 
+    unigram_counts = Counter(tokens)
+    bigram_counts: Counter[str] = Counter()
+    for i in range(len(tokens) - 1):
+        a, b = tokens[i], tokens[i + 1]
+        if a != b:
+            bigram_counts[f"{a} {b}"] += 1
 
-def extract_corpus_keywords(
-    texts_with_sentiment: Iterable[tuple[str, str]],
-    top_n: int = 12,
-) -> list[dict[str, object]]:
-    """Aggregate top keywords across reviews and assign their dominant sentiment."""
-    keyword_counts: Counter[str] = Counter()
-    sentiment_votes: dict[str, Counter[str]] = {}
+    # Prioritize repeated bigrams, then most frequent unigrams.
+    selected: list[str] = []
+    for phrase, count in bigram_counts.most_common(top_n):
+        if count >= 2 and phrase not in selected:
+            selected.append(phrase)
 
-    for text, sentiment in texts_with_sentiment:
-        normalized = normalize_text(text)
-        unique_terms = {
-            w
-            for w in normalized.split()
-            if len(w) > 2 and w not in STOPWORDS and w not in NEGATION_WORDS
-        }
-        for term in unique_terms:
-            keyword_counts[term] += 1
-            sentiment_votes.setdefault(term, Counter())[sentiment] += 1
+    for word, _ in unigram_counts.most_common(top_n * 2):
+        if len(selected) >= top_n:
+            break
+        if word not in selected:
+            selected.append(word)
 
-    results: list[dict[str, object]] = []
-    for keyword, count in keyword_counts.most_common(top_n):
-        dominant = sentiment_votes[keyword].most_common(1)[0][0]
-        results.append({"keyword": keyword, "count": int(count), "sentiment": dominant})
-    return results
+    return selected[:top_n]
