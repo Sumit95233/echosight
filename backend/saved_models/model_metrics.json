@@ -1,0 +1,12 @@
+{
+  "accuracy": 0.8667,
+  "f1_macro": 0.869,
+  "total_samples": 300,
+  "classes": [
+    "Negative",
+    "Neutral",
+    "Positive"
+  ],
+  "model_type": "Hybrid NLTK VADER (45%) + TF-IDF LogisticRegression (55%)",
+  "trained_at": "2026-12-28T20:43:25.096819+00:00"
+}
