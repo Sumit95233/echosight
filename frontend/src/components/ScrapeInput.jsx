@@ -26,7 +26,7 @@ const SAMPLE_FEEDBACK_LINES = [
   'Interface feels slightly dated though it gets the job done normally.',
   'App keeps crashing after the latest update and freezes on startup!',
   'Battery drains way too fast and the charger gets uncomfortably warm.',
-  'Terrible refund experienceâ€”waiting two weeks with zero support reply.',
+  'Terrible refund experience—waiting two weeks with zero support reply.',
   'Build feels flimsy and stopped working properly after light daily use.',
   'Mixed feelings so far: great screen brightness, average speaker volume.',
 ];
