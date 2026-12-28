@@ -1,8 +1,7 @@
-"""Application configuration loaded from environment variables and .env."""
+"""Application settings loaded from environment variables and backend/.env."""
 
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,8 +9,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
+def _resolve_path(raw: str) -> Path:
+    path = Path(raw)
+    return path.resolve() if path.is_absolute() else (BACKEND_DIR / path).resolve()
+
+
 class Settings(BaseSettings):
-    """Typed runtime configuration for EchoSight backend."""
+    """Typed runtime configuration for the EchoSight API."""
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
@@ -19,59 +23,50 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "EchoSight"
-    app_version: str = "1.0.0"
-    debug: bool = True
-    database_url: str = f"sqlite:///{(BACKEND_DIR / 'echosight.db').as_posix()}"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
-    model_dir: str = "saved_models"
-    data_dir: str = "data"
-    scrape_timeout: int = 12
-    max_reviews: int = 50
-    user_agent: str = (
-        "EchoSight/1.0 (+https://github.com/Sumit95233/echosight; sentiment research)"
+    APP_NAME: str = "EchoSight"
+    APP_ENV: str = "development"
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+    DATABASE_PATH: str = "./echosight.db"
+    MODEL_DIR: str = "./saved_models"
+    DATA_PATH: str = "./data/sample_dataset.csv"
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    SCRAPE_TIMEOUT: int = 15
+    MAX_SCRAPE_ITEMS: int = 50
+    USER_AGENT: str = (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
     )
+    REDDIT_USER_AGENT: str = "EchoSight/1.0 (Sentiment Analysis Dashboard)"
 
     @property
-    def cors_origin_list(self) -> list[str]:
-        """Parse comma-separated CORS origins into a clean list."""
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+    def cors_origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     @property
-    def resolved_model_dir(self) -> Path:
-        """Resolve model artifact directory relative to backend root."""
-        path = Path(self.model_dir)
-        return path if path.is_absolute() else BACKEND_DIR / path
+    def database_file(self) -> Path:
+        return _resolve_path(self.DATABASE_PATH)
 
     @property
-    def resolved_data_dir(self) -> Path:
-        """Resolve data directory relative to backend root."""
-        path = Path(self.data_dir)
-        return path if path.is_absolute() else BACKEND_DIR / path
+    def model_directory(self) -> Path:
+        return _resolve_path(self.MODEL_DIR)
 
     @property
-    def resolved_database_url(self) -> str:
-        """Anchor relative SQLite URLs to backend root for predictable execution."""
-        prefix = "sqlite:///./"
-        if self.database_url.startswith(prefix):
-            rel_name = self.database_url[len(prefix):]
-            return f"sqlite:///{(BACKEND_DIR / rel_name).as_posix()}"
-        return self.database_url
+    def data_file(self) -> Path:
+        return _resolve_path(self.DATA_PATH)
 
     @property
     def vectorizer_path(self) -> Path:
-        return self.resolved_model_dir / "tfidf_vectorizer.pkl"
+        return self.model_directory / "tfidf_vectorizer.pkl"
 
     @property
     def classifier_path(self) -> Path:
-        return self.resolved_model_dir / "sentiment_classifier.pkl"
+        return self.model_directory / "sentiment_classifier.pkl"
 
     @property
-    def sample_dataset_path(self) -> Path:
-        return self.resolved_data_dir / "sample_dataset.csv"
+    def metrics_path(self) -> Path:
+        return self.model_directory / "model_metrics.json"
 
 
-@lru_cache(maxsize=1)
-def get_settings() -> Settings:
-    """Return cached settings singleton."""
-    return Settings()
+settings = Settings()
