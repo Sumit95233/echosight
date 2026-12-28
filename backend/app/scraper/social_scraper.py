@@ -80,29 +80,30 @@ def _generate_demo_social_posts(
         f"Honestly blown away by {topic} this week! Super smooth experience and genuinely worth the hype.",
         f"Just switched to {topic} and the productivity boost is insane. Easily my favorite discovery this month!",
         f"Love how responsive {topic} feels compared to older alternatives. Great engineering and clean design.",
-        f"Shoutout to the team behind {topic}—fast support, transparent updates, and reliable results every day.",
+        f"Shoutout to the team behind {topic}â€”fast support, transparent updates, and reliable results every day.",
         f"Hot take: {topic} actually delivers on what everyone promised. Impressed with the quality so far.",
         f"After trying {topic} for ten days straight, I am genuinely happy and recommending it to my whole team.",
         f"The latest update to {topic} fixed almost every annoyance. Performance feels blazing fast now!",
         f"Incredible momentum around {topic} right now. Seeing real-world results that speak for themselves.",
         f"Big fan of the attention to detail in {topic}. Simple, intuitive, and zero unnecessary friction.",
         f"Anyone else really enjoying {topic} lately? The community feedback and polish are next level.",
-        f"Reading mixed threads about {topic} today—some cool features, though nothing revolutionary yet.",
+        f"Reading mixed threads about {topic} todayâ€”some cool features, though nothing revolutionary yet.",
         f"Does anyone have a solid comparison guide for {topic} vs competitors? Curious before jumping in.",
         f"Tested {topic} briefly today. Works fine for basic needs, still watching how it scales long-term.",
         f"Pricing around {topic} looks fairly standard for the market right now. Might wait for a seasonal deal.",
         f"Just noticed {topic} trending again. Pretty average specs on paper, waiting for independent reviews.",
         f"Neutral take on {topic}: solid baseline option, neither life-changing nor terrible so far.",
-        f"Frustrated with {topic} after the recent patch—kept crashing right when I needed it most.",
+        f"Frustrated with {topic} after the recent patchâ€”kept crashing right when I needed it most.",
         f"Customer support for {topic} has been painfully slow all week. Still waiting on a basic reply!",
         f"Really disappointed by {topic}. Overpriced hype with constant bugs and unreliable performance.",
         f"Is {topic} down for anyone else? Getting random timeouts and terrible lag since this morning.",
         f"Regret jumping early on {topic}. Great marketing, awful execution, and zero accountability so far.",
-        f"Not worth the frustration right now—{topic} drains resources and freezes constantly during peak hours.",
+        f"Not worth the frustration right nowâ€”{topic} drains resources and freezes constantly during peak hours.",
         f"Another broken update for {topic}. Honestly considering canceling and switching back tomorrow.",
         f"Terrible onboarding experience with {topic}. Confusing errors and unhelpful docs wasted an entire hour.",
     ]
 
+    rng.shuffle(templates)
     count = max(12, min(max_items, 40))
     posts: list[dict[str, Any]] = []
     for idx in range(count):
