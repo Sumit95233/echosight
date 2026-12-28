@@ -19,12 +19,8 @@ from app.database import (
     get_job_by_id,
     save_analysis_job,
 )
-from app.ml import (
-    get_analyzer,
-    load_model_metrics,
-    reconstruct_dashboard_from_job,
-    train_and_save_model,
-)
+from app.ml import get_analyzer, reconstruct_dashboard_from_job
+from app.ml.train import load_model_metrics, train_and_save_model
 from app.schemas import (
     DashboardResponseSchema,
     JobSummarySchema,
