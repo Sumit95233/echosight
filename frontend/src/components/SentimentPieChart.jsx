@@ -1,101 +1,123 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
-const COLORS = {
-  positive: '#10b981',
-  neutral: '#f59e0b',
-  negative: '#f43f5e',
+const SENTIMENT_COLORS = {
+  Positive: '#10b981',
+  Neutral: '#f59e0b',
+  Negative: '#f43f5e',
 };
+
+const EMOTION_META = [
+  { key: 'Joy', color: '#10b981' },
+  { key: 'Trust', color: '#06b6d4' },
+  { key: 'Neutral', color: '#94a3b8' },
+  { key: 'Frustration', color: '#f59e0b' },
+  { key: 'Disappointment', color: '#fb7185' },
+  { key: 'Anger', color: '#f43f5e' },
+];
 
 function CustomTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="chart-tooltip">
-      <div className="tooltip-title">{item.name}</div>
-      <div className="tooltip-row">
-        <span>Reviews</span>
-        <strong className="tabular" style={{ color: '#f8fafc' }}>
-          {item.value}
-        </strong>
+    <div className="glass-tooltip p-3 text-xs">
+      <div className="mb-1 font-semibold text-slate-100">{item.name}</div>
+      <div className="flex items-center justify-between gap-4 text-slate-300">
+        <span>Count</span>
+        <span className="font-mono font-bold tabular-nums text-slate-50">{item.value}</span>
       </div>
-      <div className="tooltip-row">
+      <div className="flex items-center justify-between gap-4 text-slate-300">
         <span>Share</span>
-        <strong className="tabular" style={{ color: COLORS[item.sentiment] }}>
-          {item.percentage}%
-        </strong>
+        <span
+          className="font-mono font-bold tabular-nums"
+          style={{ color: SENTIMENT_COLORS[item.name] }}
+        >
+          {item.pct}%
+        </span>
       </div>
     </div>
   );
 }
 
-export default function SentimentPieChart({ distribution, total }) {
-  const safeDist = Array.isArray(distribution) ? distribution : [];
-  const chartData = safeDist.filter((item) => item.value > 0);
+export default function SentimentPieChart({ kpis, emotionBreakdown }) {
+  if (!kpis) return null;
+
+  const slices = [
+    { name: 'Positive', value: kpis.positive_count, pct: kpis.positive_pct },
+    { name: 'Neutral', value: kpis.neutral_count, pct: kpis.neutral_pct },
+    { name: 'Negative', value: kpis.negative_count, pct: kpis.negative_pct },
+  ];
+  const chartData = slices.filter((s) => s.value > 0);
+  const dominant = [...slices].sort((a, b) => b.value - a.value)[0];
+  const total = Math.max(1, kpis.total_items || 0);
+  const emotions = emotionBreakdown || {};
 
   return (
-    <article className="panel">
-      <div className="panel-header">
-        <div>
-          <h2 className="panel-title">Sentiment Distribution</h2>
-          <p className="panel-subtitle">Share of positive, neutral &amp; negative voices</p>
+    <article className="echo-card flex h-full flex-col p-5">
+      <div className="mb-2">
+        <h2 className="text-base font-bold text-slate-50">Sentiment Split</h2>
+        <p className="text-xs text-slate-400">Polarity ratio &amp; granular emotion tags</p>
+      </div>
+
+      <div className="relative h-[220px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={chartData}
+              dataKey="value"
+              nameKey="name"
+              cx="50%"
+              cy="50%"
+              innerRadius={65}
+              outerRadius={95}
+              paddingAngle={4}
+              stroke="#090d16"
+              strokeWidth={2}
+            >
+              {chartData.map((entry) => (
+                <Cell key={entry.name} fill={SENTIMENT_COLORS[entry.name]} />
+              ))}
+            </Pie>
+            <Tooltip content={<CustomTooltip />} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: SENTIMENT_COLORS[dominant?.name] || '#94a3b8' }}
+          >
+            {dominant?.name || '—'}
+          </span>
+          <span className="font-mono text-2xl font-extrabold tabular-nums text-slate-50">
+            {dominant?.pct ?? 0}%
+          </span>
         </div>
       </div>
 
-      {chartData.length === 0 ? (
-        <div className="empty-state" style={{ padding: '40px 16px' }}>
-          <p style={{ margin: 0 }}>No sentiment data available yet.</p>
+      <div className="mt-2 space-y-2 border-t border-slate-400/10 pt-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Emotion Breakdown
         </div>
-      ) : (
-        <>
-          <div className="chart-box" style={{ height: 224 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={64}
-                  outerRadius={92}
-                  paddingAngle={3}
-                  stroke="rgba(7,11,20,0.85)"
-                  strokeWidth={2}
-                >
-                  {chartData.map((entry) => (
-                    <Cell key={entry.sentiment} fill={COLORS[entry.sentiment] || '#64748b'} />
-                  ))}
-                </Pie>
-                <Tooltip content={<CustomTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="donut-center">
-              <div className="donut-total tabular">{total ?? 0}</div>
-              <div className="donut-label">Reviews</div>
-            </div>
-          </div>
-
-          <div className="legend-list">
-            {safeDist.map((item) => (
-              <div key={item.sentiment} className="legend-item">
-                <div className="legend-row">
-                  <span
-                    className="legend-swatch"
-                    style={{ background: COLORS[item.sentiment] }}
-                  />
-                  <span>{item.name}</span>
-                </div>
-                <div className="legend-num tabular">
-                  {item.value}{' '}
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 500 }}>
-                    ({item.percentage}%)
-                  </span>
-                </div>
+        {EMOTION_META.map(({ key, color }) => {
+          const count = Number(emotions[key] || 0);
+          const pct = Math.round((count / total) * 100);
+          return (
+            <div key={key} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300">{key}</span>
+                <span className="font-mono tabular-nums text-slate-400">
+                  {count} ({pct}%)
+                </span>
               </div>
-            ))}
-          </div>
-        </>
-      )}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${pct}%`, backgroundColor: color }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </article>
   );
 }
