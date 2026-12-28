@@ -1,34 +1,18 @@
 import { useState } from 'react';
-import {
-  AlertTriangle,
-  Radio,
-  Sparkles,
-} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { AlertTriangle, Sparkles } from 'lucide-react';
 import KeywordChart from '../components/KeywordChart';
 import KpiCards from '../components/KpiCards';
 import ReviewsTable from '../components/ReviewsTable';
 import ScrapeInput from '../components/ScrapeInput';
+import SentimentOrbWidget from '../components/SentimentOrbWidget';
 import SentimentPieChart from '../components/SentimentPieChart';
 import SentimentTrendChart from '../components/SentimentTrendChart';
 
-const MODE_META = {
-  live: {
-    label: 'Live Scrape',
-    cls: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200',
-  },
-  fallback_demo: {
-    label: 'Demo Fallback',
-    cls: 'border-amber-500/35 bg-amber-500/10 text-amber-200',
-  },
-  direct: {
-    label: 'Direct Input',
-    cls: 'border-indigo-400/35 bg-indigo-500/10 text-indigo-200',
-  },
-};
-
 function LoadingSkeleton() {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading sentiment report">
+      <div className="echo-card h-56" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="echo-card h-32 p-4">
@@ -65,20 +49,24 @@ export default function Dashboard({
     );
   };
 
-  const modeBadge = data ? MODE_META[data.scrape_mode] || MODE_META.direct : null;
-
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6 sm:px-6">
+    <motion.main
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.28, ease: 'easeOut' }}
+      className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6 sm:px-6"
+    >
       <div className="space-y-1">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-50 sm:text-3xl">
           Decode emotional tone across{' '}
-          <span className="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-400 bg-clip-text text-transparent">
             reviews &amp; social chatter
           </span>
         </h1>
         <p className="text-sm text-slate-400">
           Hybrid NLTK VADER (45%) + scikit-learn TF-IDF Logistic Regression (55%) with
-          SQLite history tracking.
+          live 3D polarity telemetry and SQLite session storage.
         </p>
       </div>
 
@@ -108,7 +96,7 @@ export default function Dashboard({
           role="alert"
           className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -118,7 +106,7 @@ export default function Dashboard({
       {!loading && !data && (
         <section className="echo-card flex flex-col items-center justify-center px-6 py-16 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/25 to-cyan-500/25 text-cyan-300 ring-1 ring-indigo-400/35">
-            <Sparkles className="h-7 w-7" />
+            <Sparkles className="h-7 w-7" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-bold text-slate-100">Ready for your first analysis</h2>
           <p className="mt-2 max-w-md text-sm text-slate-400">
@@ -130,26 +118,10 @@ export default function Dashboard({
 
       {!loading && data && (
         <div className="space-y-5">
-          {/* Active Report Strip */}
-          <div
-            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${modeBadge.cls}`}
-          >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider">
-                <Radio className="h-3.5 w-3.5" />
-                {modeBadge.label}
-              </span>
-              <span className="font-semibold text-slate-100 break-all">
-                {data.source_label}
-              </span>
-            </div>
-            <span className="font-mono text-[11px] opacity-85">
-              Job {data.job_id.slice(0, 8)} ·{' '}
-              {data.created_at ? new Date(data.created_at).toLocaleString() : 'Just now'}
-            </span>
-          </div>
+          {/* Interactive 3D Sentiment Orb Hero */}
+          <SentimentOrbWidget data={data} />
 
-          {/* Row 1: KPI Cards */}
+          {/* Row 1: 5 Tilt KPI Cards */}
           <KpiCards kpis={data.kpis} scrapeMode={data.scrape_mode} />
 
           {/* Row 2: 12-Col Charts (8 cols Trend + 4 cols Donut/Emotion) */}
@@ -181,6 +153,6 @@ export default function Dashboard({
           />
         </div>
       )}
-    </main>
+    </motion.main>
   );
 }
