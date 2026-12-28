@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import pickle
 from pathlib import Path
 from typing import Any
@@ -60,12 +61,16 @@ def train_model(
     X_train_vec = vectorizer.fit_transform(X_train)
     X_test_vec = vectorizer.transform(X_test)
 
-    classifier = LogisticRegression(
-        max_iter=1000,
-        class_weight="balanced",
-        C=2.0,
-        random_state=random_state,
-    )
+    lr_kwargs: dict[str, Any] = {
+        "max_iter": 1000,
+        "class_weight": "balanced",
+        "random_state": random_state,
+    }
+    if "alpha" in inspect.signature(LogisticRegression.__init__).parameters:
+        lr_kwargs["alpha"] = 0.25
+    else:
+        lr_kwargs["C"] = 4.0
+    classifier = LogisticRegression(**lr_kwargs)
     classifier.fit(X_train_vec, y_train)
 
     y_pred = classifier.predict(X_test_vec)
