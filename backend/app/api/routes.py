@@ -1,4 +1,4 @@
-"""FastAPI REST endpoints for EchoSight sentiment analysis, history, export, and ML ops."""
+"""Protected FastAPI REST endpoints for EchoSight analysis, history, export, and ML ops."""
 
 from __future__ import annotations
 
@@ -10,9 +10,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pandas as pd
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 
+from app.auth import get_current_user
 from app.database import (
     delete_job,
     get_all_jobs,
@@ -47,6 +48,7 @@ def _csv_safe(value: Any) -> str:
 
 def _persist_and_build_response(
     *,
+    user_id: str,
     source_type: str,
     source_label: str,
     scrape_mode: str,
@@ -66,6 +68,7 @@ def _persist_and_build_response(
 
     job_record = {
         "id": job_id,
+        "user_id": user_id,
         "source_type": source_type,
         "source_label": source_label[:500],
         "scrape_mode": scrape_mode,
@@ -97,7 +100,7 @@ def _persist_and_build_response(
 
 @router.get("/health")
 def health_check() -> dict[str, Any]:
-    """Check API liveness and ML model readiness."""
+    """Public endpoint checking API liveness and ML model readiness."""
     analyzer = get_analyzer()
     return {
         "status": "ok",
@@ -106,8 +109,17 @@ def health_check() -> dict[str, Any]:
     }
 
 
+@router.get("/model/metrics", response_model=ModelMetricsSchema)
+def get_model_metrics() -> ModelMetricsSchema:
+    """Public endpoint returning saved evaluation metrics for the classifier."""
+    return ModelMetricsSchema(**load_model_metrics())
+
+
 @router.post("/analyze/product", response_model=DashboardResponseSchema)
-def analyze_product(payload: ProductScrapeRequest) -> DashboardResponseSchema:
+def analyze_product(
+    payload: ProductScrapeRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> DashboardResponseSchema:
     """Scrape product reviews from URL (or fallback demo) and analyze sentiment."""
     try:
         raw_items, scrape_mode = scrape_product_reviews(
@@ -125,6 +137,7 @@ def analyze_product(payload: ProductScrapeRequest) -> DashboardResponseSchema:
         )
 
     return _persist_and_build_response(
+        user_id=current_user["id"],
         source_type="product_url",
         source_label=payload.url.strip(),
         scrape_mode=scrape_mode,
@@ -133,7 +146,10 @@ def analyze_product(payload: ProductScrapeRequest) -> DashboardResponseSchema:
 
 
 @router.post("/analyze/social", response_model=DashboardResponseSchema)
-def analyze_social(payload: SocialScrapeRequest) -> DashboardResponseSchema:
+def analyze_social(
+    payload: SocialScrapeRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> DashboardResponseSchema:
     """Scrape social media discussions (or fallback demo) and analyze sentiment."""
     query = payload.query.strip()
     if not query:
@@ -156,6 +172,7 @@ def analyze_social(payload: SocialScrapeRequest) -> DashboardResponseSchema:
 
     label = f"{query} ({payload.platform.strip().lower()})"
     return _persist_and_build_response(
+        user_id=current_user["id"],
         source_type="social_query",
         source_label=label,
         scrape_mode=scrape_mode,
@@ -164,7 +181,10 @@ def analyze_social(payload: SocialScrapeRequest) -> DashboardResponseSchema:
 
 
 @router.post("/analyze/text", response_model=DashboardResponseSchema)
-def analyze_text(payload: RawTextRequest) -> DashboardResponseSchema:
+def analyze_text(
+    payload: RawTextRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> DashboardResponseSchema:
     """Analyze a list of manually pasted reviews or posts."""
     now = datetime.now(timezone.utc)
     cleaned = [t.strip() for t in payload.texts if t and t.strip()]
@@ -187,6 +207,7 @@ def analyze_text(payload: RawTextRequest) -> DashboardResponseSchema:
     ]
 
     return _persist_and_build_response(
+        user_id=current_user["id"],
         source_type="raw_text",
         source_label=payload.title.strip() or "Custom Text Analysis",
         scrape_mode="direct",
@@ -195,7 +216,10 @@ def analyze_text(payload: RawTextRequest) -> DashboardResponseSchema:
 
 
 @router.post("/analyze/csv", response_model=DashboardResponseSchema)
-async def analyze_csv(file: UploadFile = File(...)) -> DashboardResponseSchema:
+async def analyze_csv(
+    file: UploadFile = File(...),
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> DashboardResponseSchema:
     """Parse an uploaded CSV file and run batch sentiment analysis."""
     filename = file.filename or "upload.csv"
     if not filename.lower().endswith(".csv"):
@@ -272,6 +296,7 @@ async def analyze_csv(file: UploadFile = File(...)) -> DashboardResponseSchema:
         )
 
     return _persist_and_build_response(
+        user_id=current_user["id"],
         source_type="csv_upload",
         source_label=filename,
         scrape_mode="direct",
@@ -280,15 +305,21 @@ async def analyze_csv(file: UploadFile = File(...)) -> DashboardResponseSchema:
 
 
 @router.get("/history", response_model=list[JobSummarySchema])
-def list_history(limit: int = Query(default=50, ge=1, le=200)) -> list[JobSummarySchema]:
-    """Return saved analysis job summaries ordered newest first."""
-    return [JobSummarySchema(**row) for row in get_all_jobs(limit=limit)]
+def list_history(
+    limit: int = Query(default=50, ge=1, le=200),
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> list[JobSummarySchema]:
+    """Return the authenticated user's saved analysis jobs ordered newest first."""
+    return [JobSummarySchema(**row) for row in get_all_jobs(limit=limit, user_id=current_user["id"])]
 
 
 @router.get("/history/{job_id}", response_model=DashboardResponseSchema)
-def get_history_job(job_id: str) -> DashboardResponseSchema:
-    """Reconstruct and return the full dashboard response for a saved job."""
-    job = get_job_by_id(job_id)
+def get_history_job(
+    job_id: str,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> DashboardResponseSchema:
+    """Reconstruct and return a saved dashboard report owned by the caller."""
+    job = get_job_by_id(job_id, user_id=current_user["id"])
     if job is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -298,9 +329,12 @@ def get_history_job(job_id: str) -> DashboardResponseSchema:
 
 
 @router.delete("/history/{job_id}")
-def delete_history_job(job_id: str) -> dict[str, Any]:
-    """Delete a saved analysis job and cascade-remove its items."""
-    deleted = delete_job(job_id)
+def delete_history_job(
+    job_id: str,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Delete a saved analysis job owned by the caller."""
+    deleted = delete_job(job_id, user_id=current_user["id"])
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -310,9 +344,12 @@ def delete_history_job(job_id: str) -> dict[str, Any]:
 
 
 @router.get("/export/{job_id}")
-def export_job_csv(job_id: str) -> StreamingResponse:
-    """Stream all analyzed items for a job as a downloadable CSV report."""
-    job = get_job_by_id(job_id)
+def export_job_csv(
+    job_id: str,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> StreamingResponse:
+    """Stream all analyzed items for an owned job as a downloadable CSV report."""
+    job = get_job_by_id(job_id, user_id=current_user["id"])
     if job is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -361,14 +398,10 @@ def export_job_csv(job_id: str) -> StreamingResponse:
     )
 
 
-@router.get("/model/metrics", response_model=ModelMetricsSchema)
-def get_model_metrics() -> ModelMetricsSchema:
-    """Return latest saved evaluation metrics for the sentiment classifier."""
-    return ModelMetricsSchema(**load_model_metrics())
-
-
 @router.post("/model/retrain", response_model=ModelMetricsSchema)
-def retrain_model() -> ModelMetricsSchema:
+def retrain_model(
+    _: dict[str, Any] = Depends(get_current_user),
+) -> ModelMetricsSchema:
     """Retrain the TF-IDF + LogisticRegression model and hot-reload into memory."""
     metrics = train_and_save_model()
     get_analyzer().reload()
