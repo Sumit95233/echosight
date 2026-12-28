@@ -13,10 +13,13 @@ export default defineConfig({
     },
   },
   build: {
+    chunkSizeWarningLimit: 650,
     rollupOptions: {
       output: {
         manualChunks: {
           react: ['react', 'react-dom'],
+          three: ['three'],
+          motion: ['framer-motion'],
           charts: ['recharts'],
           icons: ['lucide-react'],
         },
