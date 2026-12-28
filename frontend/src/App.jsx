@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { Activity, Loader2 } from 'lucide-react';
 import Navbar from './components/Navbar';
+import Toast from './components/Toast';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
 import History from './pages/History';
 import {
@@ -9,12 +14,16 @@ import {
   analyzeSocialQuery,
   checkHealth,
   deleteJobById,
+  downloadExportCsv,
   fetchHistory,
   fetchJobById,
   fetchModelMetrics,
+  retrainModel,
 } from './services/api';
 
-export default function App() {
+function EchoSightWorkspace({ notify }) {
+  const { user, initializing, isAuthenticated, logout } = useAuth();
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [apiOnline, setApiOnline] = useState(null);
   const [modelMetrics, setModelMetrics] = useState(null);
@@ -28,6 +37,9 @@ export default function App() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
 
+  const [exportingId, setExportingId] = useState(null);
+  const [retraining, setRetraining] = useState(false);
+
   const refreshSystemStatus = useCallback(async () => {
     try {
       const health = await checkHealth();
@@ -40,7 +52,7 @@ export default function App() {
       const metrics = await fetchModelMetrics();
       setModelMetrics(metrics);
     } catch {
-      // Metrics endpoint may be temporarily unreachable while API is offline.
+      // Metrics endpoint may be briefly unreachable while API is offline.
     }
   }, []);
 
@@ -56,7 +68,7 @@ export default function App() {
           const latest = await fetchJobById(safeList[0].id);
           setCurrentData(latest);
         } catch {
-          // Keep empty state gracefully if latest job fails to load.
+          // Leave clean empty state if latest job fails to load.
         }
       }
     } catch (err) {
@@ -68,16 +80,30 @@ export default function App() {
 
   useEffect(() => {
     refreshSystemStatus();
-    loadHistory(true);
-  }, [refreshSystemStatus, loadHistory]);
+  }, [refreshSystemStatus]);
+
+  // Reset user-scoped state cleanly whenever authenticated account changes
+  useEffect(() => {
+    if (isAuthenticated) {
+      setCurrentData(null);
+      setJobs([]);
+      setError('');
+      setActiveTab('dashboard');
+      loadHistory(true);
+    } else {
+      setCurrentData(null);
+      setJobs([]);
+      setError('');
+    }
+  }, [isAuthenticated, user?.id, loadHistory]);
 
   useEffect(() => {
-    if (activeTab === 'history') {
+    if (isAuthenticated && activeTab === 'history') {
       loadHistory(false);
     }
-  }, [activeTab, loadHistory]);
+  }, [isAuthenticated, activeTab, loadHistory]);
 
-  const executeAnalysis = async (label, action) => {
+  const executeAnalysis = async (label, action, successMsg) => {
     setLoading(true);
     setStatusText(label);
     setError('');
@@ -86,8 +112,13 @@ export default function App() {
       setCurrentData(result);
       setApiOnline(true);
       loadHistory(false);
+      if (successMsg) {
+        notify({ type: 'success', text: successMsg });
+      }
     } catch (err) {
-      setError(err.message || 'Analysis failed. Verify the FastAPI server is running.');
+      const msg = err.message || 'Analysis failed. Verify the FastAPI server is running.';
+      setError(msg);
+      notify({ type: 'error', text: msg });
     } finally {
       setLoading(false);
       setStatusText('');
@@ -107,10 +138,59 @@ export default function App() {
       if (currentData?.job_id === jobId) {
         setCurrentData(null);
       }
+      notify({ type: 'info', text: 'Analysis job deleted.' });
     } catch (err) {
-      setHistoryError(err.message || 'Failed to delete analysis job.');
+      const msg = err.message || 'Failed to delete analysis job.';
+      setHistoryError(msg);
+      notify({ type: 'error', text: msg });
     }
   };
+
+  const handleExportCsv = async (jobId, sourceLabel) => {
+    setExportingId(jobId);
+    try {
+      const filename = await downloadExportCsv(jobId, sourceLabel);
+      notify({ type: 'success', text: `Exported ${filename}` });
+    } catch (err) {
+      notify({ type: 'error', text: err.message || 'CSV export failed.' });
+    } finally {
+      setExportingId(null);
+    }
+  };
+
+  const handleRetrain = async () => {
+    setRetraining(true);
+    try {
+      const updated = await retrainModel();
+      setModelMetrics(updated);
+      notify({
+        type: 'success',
+        text: `Model retrained (${Math.round(updated.accuracy * 100)}% Acc, ${Math.round(updated.f1_macro * 100)}% F1).`,
+      });
+    } catch (err) {
+      notify({ type: 'error', text: err.message || 'Model retraining failed.' });
+    } finally {
+      setRetraining(false);
+    }
+  };
+
+  if (initializing) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-xl shadow-indigo-500/35">
+          <Activity className="h-7 w-7" aria-hidden="true" />
+        </div>
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
+          <Loader2 className="h-4 w-4 animate-spin text-cyan-400" aria-hidden="true" />
+          Restoring EchoSight session...
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <AuthPage apiOnline={apiOnline} modelMetrics={modelMetrics} />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -120,50 +200,90 @@ export default function App() {
         apiOnline={apiOnline}
         modelMetrics={modelMetrics}
         activeJobId={currentData?.job_id}
+        activeJobLabel={currentData?.source_label}
+        onExportCsv={handleExportCsv}
+        exporting={exportingId === currentData?.job_id && exportingId !== null}
+        onRetrain={handleRetrain}
+        retraining={retraining}
+        user={user}
+        onLogout={logout}
       />
 
-      {activeTab === 'dashboard' ? (
-        <Dashboard
-          data={currentData}
-          loading={loading}
-          statusText={statusText}
-          error={error}
-          onAnalyzeProduct={(url, maxItems) =>
-            executeAnalysis('Scraping product reviews & scoring sentiment...', () =>
-              analyzeProductUrl(url, maxItems)
-            )
-          }
-          onAnalyzeSocial={(query, platform, maxItems) =>
-            executeAnalysis(`Scanning ${platform} posts for "${query}"...`, () =>
-              analyzeSocialQuery(query, platform, maxItems)
-            )
-          }
-          onAnalyzeText={(title, texts) =>
-            executeAnalysis('Running hybrid VADER + TF-IDF classification...', () =>
-              analyzeRawText(title, texts)
-            )
-          }
-          onAnalyzeCsv={(file) =>
-            executeAnalysis(`Parsing ${file.name} & classifying rows...`, () =>
-              analyzeCsvFile(file)
-            )
-          }
-        />
-      ) : (
-        <History
-          jobs={jobs}
-          loading={historyLoading}
-          error={historyError}
-          onRefresh={() => loadHistory(false)}
-          onOpenJob={handleOpenJob}
-          onDeleteJob={handleDeleteJob}
-        />
-      )}
+      <AnimatePresence mode="wait">
+        {activeTab === 'dashboard' ? (
+          <Dashboard
+            key="dashboard"
+            data={currentData}
+            loading={loading}
+            statusText={statusText}
+            error={error}
+            onAnalyzeProduct={(url, maxItems) =>
+              executeAnalysis(
+                'Scraping product reviews & scoring sentiment...',
+                () => analyzeProductUrl(url, maxItems),
+                'Product review analysis complete.'
+              )
+            }
+            onAnalyzeSocial={(query, platform, maxItems) =>
+              executeAnalysis(
+                `Scanning ${platform} posts for "${query}"...`,
+                () => analyzeSocialQuery(query, platform, maxItems),
+                `Analyzed ${platform} sentiment for "${query}".`
+              )
+            }
+            onAnalyzeText={(title, texts) =>
+              executeAnalysis(
+                'Running hybrid VADER + TF-IDF classification...',
+                () => analyzeRawText(title, texts),
+                'Text batch analyzed and saved.'
+              )
+            }
+            onAnalyzeCsv={(file) =>
+              executeAnalysis(
+                `Parsing ${file.name} & classifying rows...`,
+                () => analyzeCsvFile(file),
+                `Analyzed ${file.name} successfully.`
+              )
+            }
+          />
+        ) : (
+          <History
+            key="history"
+            jobs={jobs}
+            loading={historyLoading}
+            error={historyError}
+            onRefresh={() => loadHistory(false)}
+            onOpenJob={handleOpenJob}
+            onExportCsv={handleExportCsv}
+            exportingId={exportingId}
+            onDeleteJob={handleDeleteJob}
+          />
+        )}
+      </AnimatePresence>
 
       <footer className="border-t border-slate-400/10 py-5 text-center text-xs text-slate-500">
-        EchoSight · FastAPI · NLTK VADER + scikit-learn TF-IDF/LogReg · SQLite · React,
-        Tailwind CSS &amp; Recharts
+        EchoSight · FastAPI + JWT/scrypt · NLTK VADER + scikit-learn · SQLite3 · React,
+        Three.js, Framer Motion, Tailwind &amp; Recharts
       </footer>
     </div>
+  );
+}
+
+export default function App() {
+  const [notice, setNotice] = useState(null);
+
+  const notify = useCallback((payload) => {
+    setNotice({ ...payload, id: `${Date.now()}-${Math.random()}` });
+  }, []);
+
+  const dismiss = useCallback(() => setNotice(null), []);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <AuthProvider onNotify={notify}>
+        <EchoSightWorkspace notify={notify} />
+        <Toast notice={notice} onDismiss={dismiss} />
+      </AuthProvider>
+    </MotionConfig>
   );
 }
