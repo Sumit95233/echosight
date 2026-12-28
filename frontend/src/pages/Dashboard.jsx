@@ -139,6 +139,7 @@ export default function Dashboard({
 
           {/* Row 3: Keyword Drivers */}
           <KeywordChart
+            sourceLabel={data.source_label}
             positiveKeywords={data.top_positive_keywords}
             negativeKeywords={data.top_negative_keywords}
             activeKeyword={selectedKeyword}
