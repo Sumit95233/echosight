@@ -1,247 +1,294 @@
-"""Sentiment inference and analytics aggregation powered by scikit-learn."""
+"""Hybrid NLTK VADER + scikit-learn TF-IDF/LogReg sentiment analyzer."""
 
 from __future__ import annotations
 
-import pickle
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
-from app.config import get_settings
-from app.ml.preprocess import clean_text, extract_corpus_keywords, extract_keywords
+import joblib
+from nltk.sentiment.vader import SentimentIntensityAnalyzer
 
-SENTIMENT_LABELS = ("positive", "neutral", "negative")
+from app.config import settings
+from app.ml.preprocess import clean_text, ensure_nltk_resources, extract_keywords
+
+CLASSES = ("Negative", "Neutral", "Positive")
+EMOTION_ORDER = ("Joy", "Trust", "Neutral", "Frustration", "Disappointment", "Anger")
+
+_FRUSTRATION_TERMS = frozenset(
+    {
+        "slow", "lag", "laggy", "crash", "crashes", "crashing", "freeze", "freezes",
+        "bug", "buggy", "error", "wait", "waiting", "delay", "delayed", "refund",
+        "support", "stuck", "disconnect", "disconnects", "issue", "broken", "fail",
+        "fails", "failed", "unresponsive", "glitch", "flicker", "drain", "drains",
+        "overheat", "overheats", "annoying", "frustrating", "nightmare", "down",
+    }
+)
 
 
 class SentimentAnalyzer:
-    """Lazy-loading wrapper around the TF-IDF vectorizer and classifier artifacts."""
+    """Hybrid ensemble blending 55% TF-IDF LogisticRegression + 45% VADER."""
 
-    def __init__(
-        self,
-        vectorizer_path: Path | None = None,
-        classifier_path: Path | None = None,
-    ) -> None:
-        settings = get_settings()
-        self.vectorizer_path = vectorizer_path or settings.vectorizer_path
-        self.classifier_path = classifier_path or settings.classifier_path
+    def __init__(self) -> None:
+        ensure_nltk_resources()
+        self.vader: SentimentIntensityAnalyzer | None = self._init_vader()
         self.vectorizer: Any = None
         self.classifier: Any = None
-        self._load_artifacts()
+        self.ensure_loaded()
+
+    @staticmethod
+    def _init_vader() -> SentimentIntensityAnalyzer | None:
+        try:
+            return SentimentIntensityAnalyzer()
+        except Exception:
+            return None
 
     @property
-    def is_loaded(self) -> bool:
+    def is_ready(self) -> bool:
         return self.vectorizer is not None and self.classifier is not None
 
-    def _load_artifacts(self) -> None:
-        if not self.vectorizer_path.exists() or not self.classifier_path.exists():
-            self.vectorizer = None
-            self.classifier = None
-            return
-        with self.vectorizer_path.open("rb") as f:
-            self.vectorizer = pickle.load(f)
-        with self.classifier_path.open("rb") as f:
-            self.classifier = pickle.load(f)
-
     def ensure_loaded(self) -> None:
-        """Load trained artifacts, training from sample data if missing."""
-        if self.is_loaded:
-            return
-        self._load_artifacts()
-        if not self.is_loaded:
-            from app.ml.train import train_model
+        """Load joblib model artifacts, auto-training if they do not exist yet."""
+        if not settings.vectorizer_path.exists() or not settings.classifier_path.exists():
+            from app.ml.train import train_and_save_model
 
-            train_model()
-            self._load_artifacts()
+            train_and_save_model()
+        self.vectorizer = joblib.load(settings.vectorizer_path)
+        self.classifier = joblib.load(settings.classifier_path)
+        if self.vader is None:
+            self.vader = self._init_vader()
 
     def reload(self) -> None:
         """Reload model artifacts from disk after retraining."""
-        self._load_artifacts()
+        self.vectorizer = joblib.load(settings.vectorizer_path)
+        self.classifier = joblib.load(settings.classifier_path)
+        if self.vader is None:
+            self.vader = self._init_vader()
 
-    def predict_one(self, text: str) -> dict[str, Any]:
-        """Predict sentiment label, confidence, probabilities, and keywords for text."""
-        self.ensure_loaded()
-        cleaned = clean_text(text)
-        if not cleaned:
-            return {
-                "text": text,
-                "cleaned_text": "",
-                "sentiment": "neutral",
-                "confidence": 0.34,
-                "probabilities": {"positive": 0.33, "neutral": 0.34, "negative": 0.33},
-                "keywords": [],
-            }
+    @staticmethod
+    def _vader_to_probs(compound: float) -> dict[str, float]:
+        """Map VADER compound [-1, 1] into smooth Negative/Neutral/Positive probabilities."""
+        c = max(-1.0, min(1.0, float(compound)))
+        if c >= 0.05:
+            pos = 0.45 + 0.50 * c
+            neu = max(0.03, 0.50 * (1.0 - c))
+            neg = max(0.02, 1.0 - pos - neu)
+        elif c <= -0.05:
+            strength = abs(c)
+            neg = 0.45 + 0.50 * strength
+            neu = max(0.03, 0.50 * (1.0 - strength))
+            pos = max(0.02, 1.0 - neg - neu)
+        else:
+            neu = 0.72
+            pos = 0.14 + max(0.0, c) * 0.5
+            neg = 1.0 - neu - pos
+        total = neg + neu + pos
+        return {"Negative": neg / total, "Neutral": neu / total, "Positive": pos / total}
 
-        features = self.vectorizer.transform([cleaned])
-        probs_arr = self.classifier.predict_proba(features)[0]
-        classes = [str(c) for c in self.classifier.classes_]
-        probabilities = {
-            label: round(float(prob), 4) for label, prob in zip(classes, probs_arr)
+    @staticmethod
+    def _assign_emotion(sentiment: str, compound: float, cleaned_text: str) -> str:
+        """Map polarity, intensity, and lexical cues to a granular emotion tag."""
+        if sentiment == "Positive":
+            return "Joy" if compound >= 0.6 else "Trust"
+        if sentiment == "Neutral":
+            return "Neutral"
+        if compound <= -0.6:
+            return "Anger"
+        tokens = set(cleaned_text.split())
+        if tokens & _FRUSTRATION_TERMS:
+            return "Frustration"
+        return "Disappointment"
+
+    def _compute_vader_compound(self, raw_text: str) -> float:
+        if self.vader is None:
+            return 0.0
+        try:
+            return float(self.vader.polarity_scores(raw_text).get("compound", 0.0))
+        except Exception:
+            return 0.0
+
+    def analyze_single(
+        self,
+        text: str,
+        author: str = "Anonymous",
+        item_date: str | None = None,
+        rating: float | None = None,
+    ) -> dict[str, Any]:
+        """Classify a single review or social post using hybrid VADER + TF-IDF."""
+        raw = str(text or "").strip()
+        cleaned = clean_text(raw)
+        compound = self._compute_vader_compound(raw)
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        norm_date = str(item_date or today)[:10]
+        if len(norm_date) != 10:
+            norm_date = today
+
+        ml_probs = {"Negative": 0.33, "Neutral": 0.34, "Positive": 0.33}
+        if cleaned and self.is_ready:
+            features = self.vectorizer.transform([cleaned])
+            raw_probs = self.classifier.predict_proba(features)[0]
+            classes = [str(c) for c in self.classifier.classes_]
+            ml_probs = {label: float(prob) for label, prob in zip(classes, raw_probs)}
+            for label in CLASSES:
+                ml_probs.setdefault(label, 0.0)
+
+        vader_probs = self._vader_to_probs(compound)
+
+        blended = {
+            label: (0.55 * ml_probs[label]) + (0.45 * vader_probs[label])
+            for label in CLASSES
         }
-        for label in SENTIMENT_LABELS:
-            probabilities.setdefault(label, 0.0)
+        sentiment = max(blended, key=blended.get)
+        confidence = round(max(0.50, min(0.99, float(blended[sentiment]))), 4)
+        ml_probability = round(float(ml_probs[sentiment]), 4)
+        emotion_tag = self._assign_emotion(sentiment, compound, cleaned)
+        keywords = extract_keywords(cleaned, top_n=5)
 
-        sentiment = max(probabilities, key=probabilities.get)
-        confidence = float(probabilities[sentiment])
+        safe_rating: float | None = None
+        if rating is not None:
+            try:
+                num = float(rating)
+                if 1.0 <= num <= 5.0:
+                    safe_rating = round(num, 1)
+            except (TypeError, ValueError):
+                safe_rating = None
+
         return {
-            "text": text,
+            "author": str(author or "Anonymous")[:120],
+            "raw_text": raw,
             "cleaned_text": cleaned,
             "sentiment": sentiment,
-            "confidence": round(confidence, 4),
-            "probabilities": probabilities,
-            "keywords": extract_keywords(text, top_n=5),
+            "confidence": confidence,
+            "vader_compound": round(compound, 4),
+            "ml_probability": ml_probability,
+            "emotion_tag": emotion_tag,
+            "item_date": norm_date,
+            "rating": safe_rating,
+            "keywords": keywords,
         }
 
-    def analyze_items(self, raw_items: list[dict[str, Any]]) -> dict[str, Any]:
-        """Run batch inference and compute KPI, distribution, trend, and keyword analytics."""
-        self.ensure_loaded()
-        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-
-        analyzed_reviews: list[dict[str, Any]] = []
-        texts = [str(item.get("text", "")).strip() for item in raw_items]
-        cleaned_texts = [clean_text(t) for t in texts]
-
-        non_empty_indices = [idx for idx, c in enumerate(cleaned_texts) if c]
-        predictions: dict[int, tuple[str, float]] = {}
-
-        if non_empty_indices:
-            vec = self.vectorizer.transform([cleaned_texts[i] for i in non_empty_indices])
-            probs_matrix = self.classifier.predict_proba(vec)
-            classes = [str(c) for c in self.classifier.classes_]
-            for idx, probs in zip(non_empty_indices, probs_matrix):
-                best_pos = int(probs.argmax())
-                predictions[idx] = (classes[best_pos], round(float(probs[best_pos]), 4))
-
-        for idx, item in enumerate(raw_items):
-            text = texts[idx]
+    def analyze_batch(self, raw_items: list[dict[str, Any]]) -> dict[str, Any]:
+        """Run hybrid analysis across a batch and aggregate dashboard analytics."""
+        analyzed_items: list[dict[str, Any]] = []
+        for entry in raw_items:
+            text = str(entry.get("raw_text") or entry.get("text") or "").strip()
             if not text:
                 continue
-            sentiment, confidence = predictions.get(idx, ("neutral", 0.34))
-            raw_date = str(item.get("date") or today)[:10]
-            analyzed_reviews.append(
-                {
-                    "text": text,
-                    "author": str(item.get("author") or "Anonymous")[:120],
-                    "rating": item.get("rating"),
-                    "source": str(item.get("source") or "unknown")[:80],
-                    "date": raw_date if len(raw_date) == 10 else today,
-                    "sentiment": sentiment,
-                    "confidence": confidence,
-                    "keywords": extract_keywords(text, top_n=4),
-                }
+            analyzed_items.append(
+                self.analyze_single(
+                    text=text,
+                    author=entry.get("author") or "Anonymous",
+                    item_date=entry.get("item_date") or entry.get("date"),
+                    rating=entry.get("rating"),
+                )
             )
+        return aggregate_analytics(analyzed_items)
 
-        kpis = compute_kpis(analyzed_reviews)
-        distribution = compute_distribution(kpis)
-        trend = compute_trend(analyzed_reviews)
-        top_keywords = extract_corpus_keywords(
-            [(r["text"], r["sentiment"]) for r in analyzed_reviews],
-            top_n=12,
+
+def aggregate_analytics(items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Build KPIs, chronological trends, keyword drivers, and emotion counts."""
+    total = len(items)
+    pos_count = sum(1 for i in items if i["sentiment"] == "Positive")
+    neu_count = sum(1 for i in items if i["sentiment"] == "Neutral")
+    neg_count = sum(1 for i in items if i["sentiment"] == "Negative")
+
+    avg_compound = (
+        round(sum(float(i["vader_compound"]) for i in items) / total, 4) if total else 0.0
+    )
+    net_score = round(((pos_count - neg_count) / total) * 100.0, 1) if total else 0.0
+
+    kpis = {
+        "total_items": total,
+        "positive_count": pos_count,
+        "neutral_count": neu_count,
+        "negative_count": neg_count,
+        "positive_pct": round((pos_count / total) * 100.0, 1) if total else 0.0,
+        "neutral_pct": round((neu_count / total) * 100.0, 1) if total else 0.0,
+        "negative_pct": round((neg_count / total) * 100.0, 1) if total else 0.0,
+        "avg_compound": avg_compound,
+        "net_sentiment_score": net_score,
+    }
+
+    buckets: dict[str, dict[str, Any]] = defaultdict(
+        lambda: {"positive": 0, "neutral": 0, "negative": 0, "score_sum": 0.0, "total": 0}
+    )
+    pos_kw: Counter[str] = Counter()
+    neg_kw: Counter[str] = Counter()
+    emotion_counts: dict[str, int] = {label: 0 for label in EMOTION_ORDER}
+
+    for item in items:
+        day = item["item_date"]
+        label = item["sentiment"]
+        buckets[day][label.lower()] += 1
+        buckets[day]["score_sum"] += float(item["vader_compound"])
+        buckets[day]["total"] += 1
+
+        emo = item.get("emotion_tag") or "Neutral"
+        emotion_counts[emo] = emotion_counts.get(emo, 0) + 1
+
+        unique_kws = set(item.get("keywords") or [])
+        if label == "Positive":
+            for kw in unique_kws:
+                pos_kw[kw] += 1
+        elif label == "Negative":
+            for kw in unique_kws:
+                neg_kw[kw] += 1
+
+    trends: list[dict[str, Any]] = []
+    for day in sorted(buckets.keys()):
+        b = buckets[day]
+        day_total = b["total"]
+        trends.append(
+            {
+                "date": day,
+                "positive": b["positive"],
+                "neutral": b["neutral"],
+                "negative": b["negative"],
+                "avg_score": round(b["score_sum"] / day_total, 4) if day_total else 0.0,
+                "total": day_total,
+            }
         )
 
-        return {
-            "kpis": kpis,
-            "distribution": distribution,
-            "trend": trend,
-            "top_keywords": top_keywords,
-            "reviews": analyzed_reviews,
-        }
-
-
-def compute_kpis(reviews: list[dict[str, Any]]) -> dict[str, Any]:
-    """Compute aggregate counts, percentages, mean confidence, and net score."""
-    total = len(reviews)
-    if total == 0:
-        return {
-            "total_reviews": 0,
-            "positive_count": 0,
-            "neutral_count": 0,
-            "negative_count": 0,
-            "positive_pct": 0.0,
-            "neutral_pct": 0.0,
-            "negative_pct": 0.0,
-            "avg_confidence": 0.0,
-            "sentiment_score": 0.0,
-        }
-
-    counts = {"positive": 0, "neutral": 0, "negative": 0}
-    conf_sum = 0.0
-    for review in reviews:
-        label = review["sentiment"]
-        counts[label] = counts.get(label, 0) + 1
-        conf_sum += float(review["confidence"])
-
-    pos_pct = round(counts["positive"] * 100.0 / total, 1)
-    neu_pct = round(counts["neutral"] * 100.0 / total, 1)
-    neg_pct = round(counts["negative"] * 100.0 / total, 1)
-    sentiment_score = round((counts["positive"] - counts["negative"]) * 100.0 / total, 1)
-
     return {
-        "total_reviews": total,
-        "positive_count": counts["positive"],
-        "neutral_count": counts["neutral"],
-        "negative_count": counts["negative"],
-        "positive_pct": pos_pct,
-        "neutral_pct": neu_pct,
-        "negative_pct": neg_pct,
-        "avg_confidence": round(conf_sum / total, 4),
-        "sentiment_score": sentiment_score,
+        "kpis": kpis,
+        "trends": trends,
+        "top_positive_keywords": [
+            {"keyword": kw, "count": int(cnt), "sentiment": "Positive"}
+            for kw, cnt in pos_kw.most_common(10)
+        ],
+        "top_negative_keywords": [
+            {"keyword": kw, "count": int(cnt), "sentiment": "Negative"}
+            for kw, cnt in neg_kw.most_common(10)
+        ],
+        "emotion_breakdown": emotion_counts,
+        "items": items,
     }
 
 
-def compute_distribution(kpis: dict[str, Any]) -> list[dict[str, Any]]:
-    """Build donut/pie chart distribution series from KPI totals."""
-    return [
-        {
-            "name": "Positive",
-            "sentiment": "positive",
-            "value": kpis["positive_count"],
-            "percentage": kpis["positive_pct"],
-        },
-        {
-            "name": "Neutral",
-            "sentiment": "neutral",
-            "value": kpis["neutral_count"],
-            "percentage": kpis["neutral_pct"],
-        },
-        {
-            "name": "Negative",
-            "sentiment": "negative",
-            "value": kpis["negative_count"],
-            "percentage": kpis["negative_pct"],
-        },
-    ]
+def reconstruct_dashboard_from_job(job: dict[str, Any]) -> dict[str, Any]:
+    """Rebuild a full DashboardResponseSchema dict from a persisted SQLite job."""
+    agg = aggregate_analytics(job.get("items", []))
+    return {
+        "job_id": job["id"],
+        "source_type": job["source_type"],
+        "source_label": job["source_label"],
+        "created_at": job["created_at"],
+        "scrape_mode": job.get("scrape_mode", "direct"),
+        "kpis": agg["kpis"],
+        "trends": agg["trends"],
+        "top_positive_keywords": agg["top_positive_keywords"],
+        "top_negative_keywords": agg["top_negative_keywords"],
+        "emotion_breakdown": agg["emotion_breakdown"],
+        "items": agg["items"],
+    }
 
 
-def compute_trend(reviews: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Group analyzed reviews by date for time-series chart rendering."""
-    buckets: dict[str, dict[str, int]] = defaultdict(
-        lambda: {"positive": 0, "neutral": 0, "negative": 0}
-    )
-    for review in reviews:
-        day = review["date"]
-        label = review["sentiment"]
-        if label in buckets[day]:
-            buckets[day][label] += 1
-
-    points: list[dict[str, Any]] = []
-    for day in sorted(buckets.keys()):
-        counts = buckets[day]
-        total = counts["positive"] + counts["neutral"] + counts["negative"]
-        points.append(
-            {
-                "date": day,
-                "positive": counts["positive"],
-                "neutral": counts["neutral"],
-                "negative": counts["negative"],
-                "total": total,
-            }
-        )
-    return points
+_ANALYZER_INSTANCE: SentimentAnalyzer | None = None
 
 
-@lru_cache(maxsize=1)
 def get_analyzer() -> SentimentAnalyzer:
-    """Return cached SentimentAnalyzer singleton."""
-    return SentimentAnalyzer()
+    """Return process-wide SentimentAnalyzer singleton."""
+    global _ANALYZER_INSTANCE
+    if _ANALYZER_INSTANCE is None:
+        _ANALYZER_INSTANCE = SentimentAnalyzer()
+    return _ANALYZER_INSTANCE
