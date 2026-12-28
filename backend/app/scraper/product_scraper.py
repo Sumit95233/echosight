@@ -1,53 +1,66 @@
-"""SSRF-safe product review scraper supporting JSON-LD and common review DOM selectors."""
+"""Resilient, SSRF-safe product review scraper with URL-aware demo fallback."""
 
 from __future__ import annotations
 
 import ipaddress
 import json
+import random
 import re
 import socket
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import requests
 from bs4 import BeautifulSoup
 
-from app.config import get_settings
+from app.config import settings
 
 REVIEW_SELECTORS = (
-    "[data-hook='review-body']",
-    "[itemprop='reviewBody']",
+    '[data-hook="review-body"]',
+    '[itemprop="reviewBody"]',
     ".review-text",
-    ".review-body",
     ".review-content",
+    ".review-body",
+    "._11pzQk",
+    ".t-ZTKy",
     ".user-review",
     ".comment-body",
-    ".customer-review-text",
 )
 
 _RATING_RE = re.compile(r"(\d(?:\.\d)?)\s*(?:out of\s*5|/5|stars?)?", re.IGNORECASE)
 _DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+_SLUG_NOISE = frozenset(
+    {"dp", "gp", "product", "products", "item", "items", "p", "buy", "shop", "ref", "html", "htm", "en", "us", "in"}
+)
+
+_DEMO_AUTHORS = (
+    "Aarav M.", "Priya K.", "Lucas T.", "Sarah J.", "Rohan D.", "Emily W.",
+    "Vikram S.", "Hannah B.", "Ananya V.", "Daniel P.", "Meera N.", "Noah C.",
+    "Kavya R.", "Ethan G.", "Neha L.", "Chloe H.", "Siddharth K.", "Maya R.",
+)
 
 
 def validate_public_url(url: str) -> str:
-    """Ensure target URL uses http/https and does not resolve to a private/local IP."""
-    parsed = urlparse(url.strip())
+    """Validate URL format and reject private, loopback, or reserved network hosts."""
+    raw = url.strip()
+    if not raw.startswith(("http://", "https://")):
+        raw = f"https://{raw}"
+    parsed = urlparse(raw)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise ValueError("Only valid http:// or https:// product URLs are supported.")
+        raise ValueError("Please provide a valid http:// or https:// product URL.")
 
-    hostname = parsed.hostname
-    if hostname.lower() in {"localhost", "127.0.0.1", "::1"}:
-        raise ValueError("Localhost and internal URLs are not allowed.")
+    hostname = parsed.hostname.lower()
+    if hostname in {"localhost", "127.0.0.1", "::1"}:
+        raise ValueError("Localhost and internal URLs are not permitted.")
 
     try:
-        infos = socket.getaddrinfo(hostname, None)
+        addr_infos = socket.getaddrinfo(hostname, None)
     except socket.gaierror as exc:
-        raise ValueError(f"Could not resolve host: {hostname}") from exc
+        raise ValueError(f"Unable to resolve hostname: {hostname}") from exc
 
-    for info in infos:
-        ip_str = info[4][0]
-        ip_obj = ipaddress.ip_address(ip_str)
+    for info in addr_infos:
+        ip_obj = ipaddress.ip_address(info[4][0])
         if (
             ip_obj.is_private
             or ip_obj.is_loopback
@@ -55,40 +68,58 @@ def validate_public_url(url: str) -> str:
             or ip_obj.is_multicast
             or ip_obj.is_reserved
         ):
-            raise ValueError("Target URL resolves to a restricted network address.")
-    return url.strip()
+            raise ValueError("Product URL resolves to a restricted network address.")
+    return raw
 
 
-def _parse_rating(value: Any) -> float | None:
-    if value is None:
+def _extract_product_name(url: str) -> str:
+    """Derive a clean human-readable product title from a URL path slug."""
+    parsed = urlparse(url)
+    segments = [seg for seg in unquote(parsed.path).split("/") if seg]
+    candidates: list[str] = []
+    for seg in segments:
+        tokens = [
+            tok
+            for tok in re.split(r"[-_+.]+", seg)
+            if tok and tok.lower() not in _SLUG_NOISE and not tok.isdigit() and len(tok) > 1
+        ]
+        if len(tokens) == 1 and len(tokens[0]) >= 9 and re.search(r"\d", tokens[0]):
+            continue
+        if tokens:
+            candidates.append(" ".join(tokens[:6]))
+    if candidates:
+        return max(candidates, key=len).title()[:60]
+    host = (parsed.hostname or "Featured Product").replace("www.", "").split(".")[0]
+    return f"{host.title()} Product"
+
+
+def _parse_rating(raw: Any) -> float | None:
+    if raw is None:
         return None
     try:
-        num = float(value)
-        if 0.0 <= num <= 5.0:
-            return round(num, 1)
+        val = float(raw)
+        if 1.0 <= val <= 5.0:
+            return round(val, 1)
     except (TypeError, ValueError):
         pass
-    match = _RATING_RE.search(str(value))
+    match = _RATING_RE.search(str(raw))
     if match:
-        num = float(match.group(1))
-        if 0.0 <= num <= 5.0:
-            return round(num, 1)
+        val = float(match.group(1))
+        if 1.0 <= val <= 5.0:
+            return round(val, 1)
     return None
 
 
-def _parse_date(value: Any) -> str:
+def _parse_date(raw: Any) -> str:
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if not value:
+    if not raw:
         return today
-    raw = str(value)
-    match = _DATE_RE.search(raw)
-    if match:
-        return match.group(1)
-    return today
+    match = _DATE_RE.search(str(raw))
+    return match.group(1) if match else today
 
 
-def _extract_json_ld_reviews(soup: BeautifulSoup, domain: str) -> list[dict[str, Any]]:
-    reviews: list[dict[str, Any]] = []
+def _extract_json_ld(soup: BeautifulSoup) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
     for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
         raw = script.string or ""
         if not raw.strip():
@@ -104,22 +135,24 @@ def _extract_json_ld_reviews(soup: BeautifulSoup, domain: str) -> list[dict[str,
             graph = node.get("@graph")
             if isinstance(graph, list):
                 nodes.extend(item for item in graph if isinstance(item, dict))
-            raw_reviews = node.get("review") or node.get("reviews")
-            if isinstance(raw_reviews, dict):
-                raw_reviews = [raw_reviews]
-            if not isinstance(raw_reviews, list):
+            rev_list = node.get("review") or node.get("reviews")
+            if isinstance(rev_list, dict):
+                rev_list = [rev_list]
+            if not isinstance(rev_list, list):
                 continue
-            for entry in raw_reviews:
+            for entry in rev_list:
                 if not isinstance(entry, dict):
                     continue
-                body = (entry.get("reviewBody") or entry.get("description") or "").strip()
-                if len(body) < 15:
+                body = " ".join(
+                    str(entry.get("reviewBody") or entry.get("description") or "").split()
+                )
+                if len(body) < 18:
                     continue
                 author_obj = entry.get("author")
                 author = (
-                    author_obj.get("name", "Anonymous")
+                    author_obj.get("name", "Verified Buyer")
                     if isinstance(author_obj, dict)
-                    else str(author_obj or "Anonymous")
+                    else str(author_obj or "Verified Buyer")
                 )
                 rating_obj = entry.get("reviewRating")
                 rating_val = (
@@ -127,89 +160,162 @@ def _extract_json_ld_reviews(soup: BeautifulSoup, domain: str) -> list[dict[str,
                     if isinstance(rating_obj, dict)
                     else rating_obj
                 )
-                reviews.append(
+                results.append(
                     {
-                        "text": body[:1500],
+                        "raw_text": body[:1500],
                         "author": author[:80],
+                        "item_date": _parse_date(entry.get("datePublished")),
                         "rating": _parse_rating(rating_val),
-                        "source": domain,
-                        "date": _parse_date(entry.get("datePublished")),
                     }
                 )
-    return reviews
+    return results
 
 
-def _extract_dom_reviews(soup: BeautifulSoup, domain: str) -> list[dict[str, Any]]:
-    reviews: list[dict[str, Any]] = []
+def _extract_dom_reviews(soup: BeautifulSoup) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
     seen: set[str] = set()
+
     for selector in REVIEW_SELECTORS:
         for el in soup.select(selector):
             text = " ".join(el.get_text(" ", strip=True).split())
-            if len(text) < 20 or text in seen:
+            if len(text) < 24 or text in seen:
                 continue
             seen.add(text)
             parent = el.parent
             rating = None
+            author = "Verified Buyer"
             if parent is not None:
-                rating_el = parent.select_one("[data-hook='review-star-rating'], .star-rating, .rating")
+                rating_el = parent.select_one(
+                    '[data-hook="review-star-rating"], .star-rating, .rating'
+                )
                 if rating_el:
                     rating = _parse_rating(rating_el.get_text(" ", strip=True))
-            reviews.append(
+                author_el = parent.select_one(".a-profile-name, .reviewer, .review-author")
+                if author_el:
+                    author = author_el.get_text(" ", strip=True)[:80] or author
+            results.append(
                 {
-                    "text": text[:1500],
-                    "author": "Verified Reviewer",
+                    "raw_text": text[:1500],
+                    "author": author,
+                    "item_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                     "rating": rating,
-                    "source": domain,
-                    "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                 }
             )
-    return reviews
+
+    if len(results) < 3:
+        for block in soup.select('[class*="review"], [id*="review"]'):
+            for p_tag in block.find_all("p"):
+                text = " ".join(p_tag.get_text(" ", strip=True).split())
+                if len(text) < 35 or len(text) > 1000 or text in seen:
+                    continue
+                seen.add(text)
+                results.append(
+                    {
+                        "raw_text": text,
+                        "author": "Verified Buyer",
+                        "item_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                        "rating": None,
+                    }
+                )
+    return results
 
 
-def scrape_product_reviews(url: str, max_items: int = 30) -> tuple[list[dict[str, Any]], str | None]:
-    """Fetch and parse reviews from a public product URL.
+def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, Any]]:
+    """Create realistic domain-aware fallback reviews across the last 14 days."""
+    product = _extract_product_name(url)
+    rng = random.Random(hash(url) & 0xFFFFFFFF)
+    now = datetime.now(timezone.utc)
 
-    Returns (reviews, error_message). Never raises on remote site blocks or timeouts.
-    """
-    settings = get_settings()
-    try:
-        safe_url = validate_public_url(url)
-    except ValueError as exc:
-        return [], str(exc)
+    templates: list[tuple[str, float]] = [
+        (f"Absolutely love the {product}! Build quality feels premium and performance is super smooth every single day.", 5.0),
+        (f"Battery life on the {product} easily lasts all day and fast charging saved me multiple times this week.", 5.0),
+        (f"Best upgrade I made this year. The {product} looks sleek, sets up in minutes, and delivers great value.", 5.0),
+        (f"Really impressed with the {product} reliability and responsiveness. Highly recommend to anyone considering it.", 5.0),
+        (f"Super comfortable to use and crystal clear quality. Customer support answered my question about the {product} quickly.", 5.0),
+        (f"Exceeded expectations! The {product} performs brilliantly straight out of the box with zero bugs.", 5.0),
+        (f"Fast delivery and authentic packaging. The {product} feels sturdy, thoughtfully engineered, and worth every penny.", 4.5),
+        (f"Great everyday performance from the {product}. Quiet, dependable, and noticeably better than my previous model.", 4.5),
+        (f"So glad I purchased the {product}. Friends asked where I got it because the finish looks amazing.", 5.0),
+        (f"Solid upgrade with smooth software and dependable hardware. Five stars for the {product}!", 5.0),
+        (f"The {product} works fine for basic daily tasks. Nothing groundbreaking, just acceptable overall.", 3.0),
+        (f"Delivery for the {product} arrived on schedule in standard packaging. Matches the listing description.", 3.0),
+        (f"Performance on the {product} is pretty average—decent if you catch it on discount, fair at retail.", 3.0),
+        (f"Design looks okay in person and setup was manageable. Waiting another month to judge long-term durability.", 3.0),
+        (f"Mixed feelings about the {product}: solid core features, though the companion app feels fairly basic.", 3.0),
+        (f"Standard build quality for this price tier. Neither amazing nor terrible so far.", 3.0),
+        (f"The {product} stopped working smoothly after two weeks! Really disappointed by the quality control.", 1.5),
+        (f"Battery drains way too fast on the {product} and the charger gets noticeably warm during normal use.", 1.5),
+        (f"Customer support has not answered my refund email about the {product}. Very frustrating wait!", 1.0),
+        (f"Overpriced for what you get. The {product} lags constantly and the latest update introduced annoying bugs.", 1.5),
+        (f"Arrived with minor scratches on the box and a glitchy setup process. Returning my {product} tomorrow.", 1.0),
+        (f"Weak durability and awful software freezes ruined an otherwise decent {product}. Not happy at all.", 1.0),
+        (f"Terrible connection drops every ten minutes make the {product} unusable for daily work calls.", 1.0),
+        (f"Feels cheaply made compared to earlier versions of the {product}. Huge disappointment.", 2.0),
+    ]
 
-    domain = urlparse(safe_url).hostname or "product"
+    count = max(12, min(max_items, 40))
+    items: list[dict[str, Any]] = []
+    for idx in range(count):
+        text, rating = templates[idx % len(templates)]
+        if idx >= len(templates):
+            suffix = rng.choice(
+                [
+                    " Tested heavily over the past week.",
+                    " Verified purchase for home office use.",
+                    " Bought as a gift and used daily.",
+                ]
+            )
+            text = text + suffix
+        days_ago = idx % 14
+        item_date = (now - timedelta(days=days_ago)).strftime("%Y-%m-%d")
+        items.append(
+            {
+                "raw_text": text,
+                "author": _DEMO_AUTHORS[idx % len(_DEMO_AUTHORS)],
+                "item_date": item_date,
+                "rating": rating,
+            }
+        )
+    return items
+
+
+def scrape_product_reviews(
+    url: str,
+    max_items: int = 30,
+    use_demo_fallback: bool = True,
+) -> tuple[list[dict[str, Any]], str]:
+    """Scrape public product reviews or return domain-aware fallback demo data."""
+    safe_url = validate_public_url(url)
     headers = {
-        "User-Agent": settings.user_agent,
-        "Accept": "text/html,application/xhtml+xml",
+        "User-Agent": settings.USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
     }
 
+    reviews: list[dict[str, Any]] = []
     try:
-        resp = requests.get(
+        response = requests.get(
             safe_url,
             headers=headers,
-            timeout=settings.scrape_timeout,
+            timeout=settings.SCRAPE_TIMEOUT,
             allow_redirects=False,
         )
-        if resp.status_code in {301, 302, 303, 307, 308}:
-            location = resp.headers.get("Location", "")
-            return [], f"Redirect blocked for safety ({resp.status_code} -> {location[:80]})."
-        resp.raise_for_status()
-    except requests.RequestException as exc:
-        return [], f"Could not fetch product page ({exc.__class__.__name__}: {exc})."
+        if response.status_code == 200 and response.text:
+            soup = BeautifulSoup(response.text, "lxml")
+            reviews = _extract_json_ld(soup)
+            if len(reviews) < max_items:
+                seen = {r["raw_text"] for r in reviews}
+                for item in _extract_dom_reviews(soup):
+                    if item["raw_text"] not in seen:
+                        reviews.append(item)
+                        seen.add(item["raw_text"])
+    except requests.RequestException:
+        reviews = []
 
-    soup = BeautifulSoup(resp.text, "lxml")
-    reviews = _extract_json_ld_reviews(soup, domain)
-    if len(reviews) < max_items:
-        existing_texts = {r["text"] for r in reviews}
-        for item in _extract_dom_reviews(soup, domain):
-            if item["text"] not in existing_texts:
-                reviews.append(item)
-                existing_texts.add(item["text"])
+    if len(reviews) >= 3:
+        return reviews[:max_items], "live"
 
-    if not reviews:
-        return [], (
-            "No structured customer reviews were accessible on that page "
-            "(site may render reviews via JavaScript or block bots)."
-        )
-    return reviews[:max_items], None
+    if use_demo_fallback:
+        return _generate_demo_product_reviews(safe_url, max_items), "fallback_demo"
+
+    return reviews[:max_items], "live"
