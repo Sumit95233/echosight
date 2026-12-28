@@ -8,7 +8,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import router
+from app.api import auth_router, router
+from app.api.auth_routes import seed_demo_jobs_if_empty
+from app.auth import ensure_demo_user
 from app.config import settings
 from app.database import init_db
 from app.ml import get_analyzer
@@ -16,18 +18,20 @@ from app.ml import get_analyzer
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Initialize SQLite schema and ensure hybrid ML models are trained and loaded."""
+    """Initialize SQLite schema, preload ML models, and seed the demo account."""
     init_db()
     get_analyzer().ensure_loaded()
+    demo_user = ensure_demo_user()
+    seed_demo_jobs_if_empty(demo_user["id"])
     yield
 
 
 app = FastAPI(
     title="EchoSight API",
-    version="1.0.0",
+    version="2.0.0",
     description=(
-        "Full-stack sentiment analysis API combining NLTK VADER, "
-        "scikit-learn TF-IDF + Logistic Regression, scraping, and SQLite history."
+        "Authenticated full-stack sentiment analysis API combining NLTK VADER, "
+        "scikit-learn TF-IDF + Logistic Regression, scraping, and SQLite sessions."
     ),
     lifespan=lifespan,
 )
@@ -40,6 +44,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
 app.include_router(router)
 
 
@@ -48,7 +53,7 @@ def root() -> dict[str, str]:
     """Return service metadata and helpful documentation links."""
     return {
         "app": settings.APP_NAME,
-        "version": "1.0.0",
+        "version": "2.0.0",
         "environment": settings.APP_ENV,
         "health": "/api/health",
         "docs": "/docs",
