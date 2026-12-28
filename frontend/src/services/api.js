@@ -4,6 +4,33 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
 ).replace(/\/$/, '');
 
+const TOKEN_STORAGE_KEY = 'echosight_access_token';
+let unauthorizedHandler = null;
+
+export function getStoredToken() {
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token) {
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode failures.
+  }
+}
+
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = fn;
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
@@ -12,21 +39,111 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const reqUrl = String(error?.config?.url || '');
+    const isAuthCredentialCheck =
+      reqUrl.includes('/auth/login') ||
+      reqUrl.includes('/auth/signup') ||
+      reqUrl.includes('/auth/demo');
+
+    if (status === 401 && !isAuthCredentialCheck && unauthorizedHandler) {
+      unauthorizedHandler(error?.response?.data?.detail || 'Session expired. Please sign in again.');
+    }
+    return Promise.reject(error);
+  }
+);
+
 function extractError(error) {
-  if (error?.response?.data?.detail) {
-    return typeof error.response.data.detail === 'string'
-      ? error.response.data.detail
-      : JSON.stringify(error.response.data.detail);
+  const detail = error?.response?.data?.detail;
+  if (detail) {
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) {
+      return detail.map((d) => d.msg || String(d)).join('; ');
+    }
+    return JSON.stringify(detail);
   }
   if (error?.message) return error.message;
   return 'Unexpected API error. Verify EchoSight backend is running.';
 }
 
+// Public status & metrics
 export async function checkHealth() {
   const { data } = await api.get('/health');
   return data;
 }
 
+export async function fetchModelMetrics() {
+  try {
+    const { data } = await api.get('/model/metrics');
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
+// Authentication endpoints
+export async function signupUser({ fullName, email, password }) {
+  try {
+    const { data } = await api.post('/auth/signup', {
+      full_name: fullName,
+      email,
+      password,
+    });
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
+export async function loginUser({ email, password }) {
+  try {
+    const { data } = await api.post('/auth/login', { email, password });
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
+export async function demoLoginUser() {
+  try {
+    const { data } = await api.post('/auth/demo');
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
+export async function logoutUser() {
+  try {
+    const { data } = await api.post('/auth/logout');
+    return data;
+  } catch {
+    return { logged_out: true };
+  }
+}
+
+export async function fetchCurrentUser() {
+  try {
+    const { data } = await api.get('/auth/me');
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
+// Protected sentiment analysis & history endpoints
 export async function analyzeProductUrl(url, maxItems = 30, useDemoFallback = true) {
   try {
     const { data } = await api.post('/analyze/product', {
@@ -108,14 +225,27 @@ export async function deleteJobById(jobId) {
   }
 }
 
-export function getExportCsvUrl(jobId) {
-  return `${API_BASE_URL}/export/${encodeURIComponent(jobId)}`;
-}
-
-export async function fetchModelMetrics() {
+// Authenticated Blob download (keeps JWT strictly in Authorization header, never in URLs)
+export async function downloadExportCsv(jobId, sourceLabel = 'report') {
   try {
-    const { data } = await api.get('/model/metrics');
-    return data;
+    const response = await api.get(`/export/${encodeURIComponent(jobId)}`, {
+      responseType: 'blob',
+    });
+    const safeSlug = String(sourceLabel)
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .slice(0, 36)
+      .replace(/^_+|_+$/g, '') || 'report';
+    const filename = `echosight_${safeSlug}_${String(jobId).slice(0, 8)}.csv`;
+
+    const blobUrl = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(blobUrl);
+    return filename;
   } catch (err) {
     throw new Error(extractError(err));
   }
