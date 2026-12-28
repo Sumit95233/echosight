@@ -110,12 +110,27 @@ function DriverPanel({ title, subtitle, data, color, activeKeyword, onKeywordCli
   );
 }
 
+function buildExcludedSet(label) {
+  if (!label) return new Set();
+  const noise = new Set(['reddit', 'twitter', 'instagram', 'https', 'http', 'www', 'com', 'shop', 'buy']);
+  const tokens = String(label)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !noise.has(t));
+  return new Set(tokens);
+}
+
 export default function KeywordChart({
   positiveKeywords,
   negativeKeywords,
+  sourceLabel,
   activeKeyword,
   onKeywordClick,
 }) {
+  const excluded = buildExcludedSet(sourceLabel);
+  const posList = (positiveKeywords || []).filter((k) => !excluded.has(String(k.keyword).toLowerCase()));
+  const negList = (negativeKeywords || []).filter((k) => !excluded.has(String(k.keyword).toLowerCase()));
   return (
     <section className="echo-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -140,7 +155,7 @@ export default function KeywordChart({
         <DriverPanel
           title="Top Positive Drivers"
           subtitle="Terms most frequently tied to praise & satisfaction"
-          data={positiveKeywords}
+          data={posList.length ? posList : positiveKeywords}
           color="#10b981"
           activeKeyword={activeKeyword}
           onKeywordClick={onKeywordClick}
@@ -148,7 +163,7 @@ export default function KeywordChart({
         <DriverPanel
           title="Top Negative Drivers"
           subtitle="Terms most frequently tied to complaints & friction"
-          data={negativeKeywords}
+          data={negList.length ? negList : negativeKeywords}
           color="#f43f5e"
           activeKeyword={activeKeyword}
           onKeywordClick={onKeywordClick}
