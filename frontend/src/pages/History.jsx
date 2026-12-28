@@ -2,186 +2,227 @@ import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
+  Download,
+  FileSpreadsheet,
+  Globe,
   Loader2,
+  MessageSquareText,
+  Radar,
   RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
+import { getExportCsvUrl } from '../services/api';
+
+const SOURCE_ICON = {
+  product_url: Globe,
+  social_query: Radar,
+  raw_text: MessageSquareText,
+  csv_upload: FileSpreadsheet,
+};
 
 export default function History({
-  items,
+  jobs,
   loading,
   error,
   onRefresh,
-  onOpen,
-  onDelete,
+  onOpenJob,
+  onDeleteJob,
 }) {
   const [query, setQuery] = useState('');
-  const [pendingDelete, setPendingDelete] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (item) =>
-        item.target.toLowerCase().includes(q) ||
-        item.source_type.toLowerCase().includes(q) ||
-        item.data_origin.toLowerCase().includes(q)
+    if (!q) return jobs;
+    return jobs.filter(
+      (job) =>
+        job.source_label.toLowerCase().includes(q) ||
+        job.source_type.toLowerCase().includes(q) ||
+        (job.scrape_mode || '').toLowerCase().includes(q)
     );
-  }, [items, query]);
+  }, [jobs, query]);
 
-  const confirmDelete = async (id) => {
-    await onDelete(id);
-    setPendingDelete(null);
+  const handleConfirmDelete = async (jobId) => {
+    await onDeleteJob(jobId);
+    setConfirmId(null);
   };
 
   return (
-    <main className="page-container">
-      <div className="panel-header" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-0.025em' }}>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">
             Analysis History
           </h1>
-          <p className="panel-subtitle">
-            Revisit or remove persisted sentiment runs stored in SQLite
+          <p className="text-sm text-slate-400">
+            Browse, reopen, export, or delete saved EchoSight jobs in SQLite
           </p>
         </div>
-        <button type="button" className="btn-secondary" onClick={onRefresh} disabled={loading}>
-          {loading ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
+
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-[#111827] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/50 hover:bg-slate-800 disabled:opacity-50"
+        >
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+          ) : (
+            <RefreshCw className="h-4 w-4 text-cyan-400" />
+          )}
           Refresh
         </button>
       </div>
 
-      <div className="input-row" style={{ marginBottom: 12 }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: 240 }}>
-          <Search
-            size={15}
-            style={{
-              position: 'absolute',
-              left: 12,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--text-dim)',
-            }}
-          />
-          <input
-            type="search"
-            className="text-input"
-            style={{ width: '100%', paddingLeft: 36 }}
-            placeholder="Filter runs by target, source, or origin..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Filter by URL, topic, filename, or source..."
+          className="echo-input w-full py-2.5 pl-10 pr-4 text-sm"
+        />
       </div>
 
       {error && (
-        <div className="notice-banner error" role="alert">
-          <span>{error}</span>
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+        >
+          {error}
         </div>
       )}
 
       {!loading && filtered.length === 0 ? (
-        <section className="panel full-width-panel">
-          <div className="empty-state">
-            <div className="empty-icon">
-              <Clock size={22} />
-            </div>
-            <h3>No saved runs yet</h3>
-            <p>
-              Run a sentiment analysis from the Dashboard to save it here for quick comparison.
-            </p>
+        <section className="echo-card flex flex-col items-center justify-center px-6 py-16 text-center">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300">
+            <Clock className="h-6 w-6" />
           </div>
+          <h2 className="text-base font-bold text-slate-100">No saved jobs yet</h2>
+          <p className="mt-1.5 max-w-sm text-sm text-slate-400">
+            Run an analysis on the Dashboard and EchoSight will automatically save it here.
+          </p>
         </section>
       ) : (
-        <div className="history-grid">
-          {filtered.map((run) => {
-            const score = Number(run.sentiment_score ?? 0);
-            const scorePrefix = score > 0 ? '+' : '';
-            const scoreColor =
-              score >= 15 ? 'var(--pos)' : score <= -15 ? 'var(--neg)' : 'var(--neu)';
+        <div className="space-y-3">
+          {filtered.map((job) => {
+            const Icon = SOURCE_ICON[job.source_type] || Clock;
+            const total = Math.max(1, job.total_items || 0);
+            const posPct = Math.round((job.positive_count / total) * 100);
+            const neuPct = Math.round((job.neutral_count / total) * 100);
+            const negPct = Math.max(0, 100 - posPct - neuPct);
+            const net = Number(job.net_sentiment_score ?? 0);
+            const netColor =
+              net >= 10
+                ? 'text-emerald-400'
+                : net <= -10
+                  ? 'text-rose-400'
+                  : 'text-amber-400';
+
             return (
-              <article key={run.id} className="history-card">
-                <div className="history-meta">
-                  <h2 className="history-title">{run.target}</h2>
-                  <div className="history-sub">
-                    <span className={`origin-badge ${run.data_origin}`}>
-                      {run.data_origin.replace('_', ' ')}
-                    </span>
-                    <span>{run.total_reviews} reviews</span>
-                    <span className="mono tabular" style={{ color: scoreColor, fontWeight: 700 }}>
-                      Score {scorePrefix}{score}
-                    </span>
-                    <span>
-                      {run.created_at ? new Date(run.created_at).toLocaleString() : ''}
-                    </span>
+              <article
+                key={job.id}
+                className="echo-card flex flex-wrap items-center justify-between gap-4 p-4 transition hover:border-slate-400/25 sm:p-5"
+              >
+                <div className="flex min-w-[240px] flex-1 items-start gap-3.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-500/10 text-cyan-300">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="break-all text-sm font-bold text-slate-100 sm:text-base">
+                      {job.source_label}
+                    </h2>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                      <span className="rounded-full border border-slate-500/25 bg-slate-800/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-300">
+                        {job.source_type.replace('_', ' ')}
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        {job.total_items} items
+                      </span>
+                      <span className={`font-mono font-bold tabular-nums ${netColor}`}>
+                        Score {net > 0 ? '+' : ''}
+                        {net}
+                      </span>
+                      <span>
+                        {job.created_at ? new Date(job.created_at).toLocaleString() : ''}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="mini-stack" aria-label="Sentiment breakdown bar">
-                  <div className="stack-bar">
+                {/* Mini Sentiment Ratio Bar */}
+                <div className="w-full space-y-1.5 sm:w-48">
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-800">
                     <div
-                      style={{ width: `${run.positive_pct}%`, background: 'var(--pos)' }}
-                      title={`Positive ${run.positive_pct}%`}
+                      style={{ width: `${posPct}%` }}
+                      className="bg-emerald-500"
+                      title={`Positive ${posPct}%`}
                     />
                     <div
-                      style={{ width: `${run.neutral_pct}%`, background: 'var(--neu)' }}
-                      title={`Neutral ${run.neutral_pct}%`}
+                      style={{ width: `${neuPct}%` }}
+                      className="bg-amber-400"
+                      title={`Neutral ${neuPct}%`}
                     />
                     <div
-                      style={{ width: `${run.negative_pct}%`, background: 'var(--neg)' }}
-                      title={`Negative ${run.negative_pct}%`}
+                      style={{ width: `${negPct}%` }}
+                      className="bg-rose-500"
+                      title={`Negative ${negPct}%`}
                     />
                   </div>
-                  <div className="stack-labels tabular">
-                    <span style={{ color: '#34d399' }}>{run.positive_pct}% pos</span>
-                    <span style={{ color: '#fbbf24' }}>{run.neutral_pct}% neu</span>
-                    <span style={{ color: '#fb7185' }}>{run.negative_pct}% neg</span>
+                  <div className="flex justify-between font-mono text-[10px] tabular-nums">
+                    <span className="text-emerald-400">{posPct}% Pos</span>
+                    <span className="text-amber-400">{neuPct}% Neu</span>
+                    <span className="text-rose-400">{negPct}% Neg</span>
                   </div>
                 </div>
 
-                <div className="history-actions">
+                {/* Actions */}
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="btn-secondary"
-                    style={{ padding: '8px 13px', fontSize: '0.82rem' }}
-                    onClick={() => onOpen(run.id)}
+                    onClick={() => onOpenJob(job.id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 transition hover:brightness-110"
                   >
                     Open
-                    <ArrowUpRight size={14} />
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
 
-                  {pendingDelete === run.id ? (
-                    <>
+                  <a
+                    href={getExportCsvUrl(job.id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-400/20 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/40"
+                    title="Export CSV"
+                  >
+                    <Download className="h-3.5 w-3.5 text-cyan-400" />
+                    CSV
+                  </a>
+
+                  {confirmId === job.id ? (
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        className="btn-danger-ghost"
-                        style={{
-                          background: 'var(--neg-soft)',
-                          color: '#fda4af',
-                          borderColor: 'rgba(244,63,94,0.45)',
-                        }}
-                        onClick={() => confirmDelete(run.id)}
+                        onClick={() => handleConfirmDelete(job.id)}
+                        className="rounded-xl border border-rose-500/50 bg-rose-500/20 px-2.5 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/30"
                       >
                         Confirm
                       </button>
                       <button
                         type="button"
-                        className="btn-danger-ghost"
-                        onClick={() => setPendingDelete(null)}
+                        onClick={() => setConfirmId(null)}
+                        className="rounded-xl border border-slate-500/30 px-2.5 py-2 text-xs font-medium text-slate-400 hover:text-slate-200"
                       >
                         Cancel
                       </button>
-                    </>
+                    </div>
                   ) : (
                     <button
                       type="button"
-                      className="btn-danger-ghost"
-                      title="Delete run"
-                      aria-label={`Delete run ${run.id}`}
-                      onClick={() => setPendingDelete(run.id)}
+                      onClick={() => setConfirmId(job.id)}
+                      aria-label={`Delete job ${job.id}`}
+                      className="rounded-xl border border-transparent p-2 text-slate-400 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-300"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
