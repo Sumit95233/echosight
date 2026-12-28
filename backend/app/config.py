@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -39,6 +40,19 @@ class Settings(BaseSettings):
         "Chrome/131.0.0.0 Safari/537.36"
     )
     REDDIT_USER_AGENT: str = "EchoSight/1.0 (Sentiment Analysis Dashboard)"
+
+    # Authentication & JWT configuration (set JWT_SECRET_KEY in backend/.env)
+    JWT_SECRET_KEY: str = ""
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 10080
+    DEMO_USER_NAME: str = "Demo Analyst"
+    DEMO_USER_EMAIL: str = "demo@echosight.ai"
+    DEMO_USER_PASSWORD: str = "EchoSight@2026!"
+
+    def model_post_init(self, __context: object) -> None:
+        if not self.JWT_SECRET_KEY:
+            # Ephemeral cryptographically secure fallback if env var is omitted.
+            self.JWT_SECRET_KEY = secrets.token_urlsafe(48)
 
     @property
     def cors_origins_list(self) -> list[str]:
