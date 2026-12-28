@@ -44,11 +44,11 @@ def _load_sample_items(max_items: int = 90) -> list[dict[str, Any]]:
         # Take balanced slice across sentiment labels when available.
         if "sentiment" in df.columns:
             per_class = max(1, max_items // max(1, df["sentiment"].nunique()))
-            sampled = (
-                df.groupby("sentiment", group_keys=False)
-                .apply(lambda g: g.sample(n=min(len(g), per_class), random_state=42))
-                .reset_index(drop=True)
-            )
+            groups = [
+                g.sample(n=min(len(g), per_class), random_state=42)
+                for _, g in df.groupby("sentiment", sort=True)
+            ]
+            sampled = pd.concat(groups, ignore_index=True)
             df = sampled.head(max_items)
         else:
             df = df.head(max_items)
