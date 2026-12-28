@@ -1,23 +1,38 @@
 # EchoSight — Autonomous Build Progress
 
-> Status: **IN PROGRESS** | Last Updated: 2026-12-29
+> Status: **COMPLETE** | Last Updated: 2026-12-29
 
 ## Completed Milestones
-- [x] Core FastAPI backend with normalized SQLite3 schema (`analysis_jobs`, `analyzed_items`)
-- [x] Hybrid ML pipeline: NLTK VADER (45%) + TF-IDF LogisticRegression (55%), 90.00% eval accuracy / 90.08% F1 macro
-- [x] Product review scraper & social scraper with SSRF protection and shuffled demo fallbacks
-- [x] Global Antigravity design skills (`frontend-design`, `ui-ux-pro-max`, `design-system-a11y`) loaded
-- [x] **Backend Auth System:** scrypt password hashing (`app/auth/security.py`), PyJWT HS256 tokens, SQLite `users` + `sessions` revocation, idempotent `user_id` migration, `/api/auth/{signup,login,demo,logout,me}`, protected analysis/history/export/retrain routes with strict user ownership, demo user & sample report seeding on startup
+- [x] **Core Backend & ML:** FastAPI, normalized SQLite3 schema (`users`, `sessions`, `analysis_jobs`, `analyzed_items`), Hybrid NLTK VADER (45%) + TF-IDF LogisticRegression (55%) (`90.00%` eval accuracy, `90.08%` F1 macro), SSRF-safe product & social scrapers.
+- [x] **Authentication & Security:** stdlib `scrypt` password hashing, HS256 `PyJWT` tokens, server-side SQLite session revocation on logout, strict per-user job ownership isolation (`404` on cross-user access), CSV formula-injection neutralization, authenticated Blob CSV exports.
+- [x] **3D Design & Motion UI:** Interactive Three.js WebGL `Scene3D` sentiment neural orb (sentiment-reactive glow, orbital rings, particles, mouse parallax, visibility pause, WebGL fallback), `SentimentOrbWidget` hero, `TiltCard` specular tilt wrappers, `AnimatedNumber` rolling counters, `Toast` notifications, Framer Motion `layoutId` tab transitions & `MotionConfig reducedMotion="user"`.
+- [x] **Auth UI & Protected Routing:** Split-screen glassmorphic `AuthPage` with Login, Sign Up, show/hide password, inline validation, and **1-Click Demo Login**; persistent session verification on reload.
+- [x] **Visual Polish & Fixes (caught via Playwright screenshots):** Fixed UTF-8 em-dash mojibake in `product_scraper.py`, `social_scraper.py`, and `ScrapeInput.jsx`; pulled back `Scene3D` camera so orbital rings never clip; balanced `SentimentTrendChart` height; filtered searched topic terms out of `KeywordChart` to surface true sentiment drivers; added `.playwright-mcp/` to `.gitignore`; added explicit `aria-label`s to `ScrapeInput`.
+- [x] **Full Verification:**
+  - `13/13` live Backend Auth, Isolation, Security, ML, Ingestion & Export E2E tests passed.
+  - Production `npm run build` passed cleanly (`2,604` modules, zero errors, zero warnings).
+  - Live Playwright browser verification passed on desktop (`1440×900`) and mobile (`390×844`, `overflow: false`): AuthPage, 1-Click Demo Login, Dashboard 3D orb, Recharts charts, History tab, reload session persistence, and Logout toast — **0 console errors, 0 warnings**.
 
-## In Progress
-- [ ] Frontend Auth UI (`AuthContext`, `AuthPage` with Login / Sign Up / 1-click Demo Login, protected routes, authenticated Blob CSV download)
-- [ ] Frontend 3D & Motion Upgrade (`Scene3D` Three.js Neural Sentiment Orb, `AuthBackdrop3D`, `SentimentOrbWidget`, `TiltCard`, `AnimatedNumber`, `Toast`)
-- [ ] UI/UX Polish & A11y Pass (design tokens in `index.css`, Navbar user chip + Logout + Retrain, enhanced charts/tables, WCAG contrast & ARIA labels)
-- [ ] Automated Testing & Live Browser Verification (auth/isolation API test suite, `npm run build`, Playwright/Chrome DevTools desktop + mobile screenshots & zero console errors)
-- [ ] Final Documentation (`README.md`, `PROGRESS.md` summary with exact run commands + demo credentials)
+## How to Run Locally
 
-## Exact Next Step
-Upgrade `frontend/src/index.css` with semantic design tokens and 3D glassmorphic utilities, update `frontend/src/services/api.js` with Bearer interceptor + auth + Blob CSV download, and create `AuthContext.jsx`.
+**Backend:**
+```powershell
+cd d:\EchoSight\backend
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Frontend:**
+```powershell
+cd d:\EchoSight\frontend
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Open `http://127.0.0.1:5173/` (or `http://localhost:5173/`). Swagger API docs: `http://127.0.0.1:8000/docs`.
+
+## Demo Login Credentials
+- **Email:** `demo@echosight.ai`
+- **Password:** `EchoSight@2026!`
+- *(Or click **"1-Click Demo Login"** on the login page.)*
 
 ## Git Remote
 - `origin`: `https://github.com/Sumit95233/echosight.git` (`main`)
