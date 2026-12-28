@@ -12,6 +12,7 @@ from .db import (
     init_db,
     list_analyses,
     save_analysis,
+    serialize_run,
 )
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "init_db",
     "list_analyses",
     "save_analysis",
+    "serialize_run",
 ]
