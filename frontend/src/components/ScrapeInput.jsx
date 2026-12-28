@@ -26,7 +26,7 @@ const SAMPLE_FEEDBACK_LINES = [
   'Interface feels slightly dated though it gets the job done normally.',
   'App keeps crashing after the latest update and freezes on startup!',
   'Battery drains way too fast and the charger gets uncomfortably warm.',
-  'Terrible refund experience—waiting two weeks with zero support reply.',
+  'Terrible refund experienceâ€”waiting two weeks with zero support reply.',
   'Build feels flimsy and stopped working properly after light daily use.',
   'Mixed feelings so far: great screen brightness, average speaker volume.',
 ];
@@ -164,14 +164,14 @@ export default function ScrapeInput({
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               disabled={loading}
-              placeholder="https://www.amazon.com/product-name/dp/..."
+              aria-label="Product URL" placeholder="https://www.amazon.com/product-name/dp/..."
               className="echo-input flex-1 px-4 py-3 text-sm"
             />
             <div className="flex items-center gap-3 rounded-xl border border-slate-400/15 bg-[#090d16]/80 px-4 py-2 text-xs text-slate-300">
               <span className="whitespace-nowrap text-slate-400">Items:</span>
               <input
                 type="range"
-                min={10}
+                aria-label="Maximum items to analyze" min={10}
                 max={50}
                 step={5}
                 value={itemCount}
@@ -201,7 +201,7 @@ export default function ScrapeInput({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               disabled={loading}
-              placeholder="Keyword or hashtag (e.g. MacBook Air, #AIJobs, OpenAI)"
+              aria-label="Social topic or hashtag" placeholder="Keyword or hashtag (e.g. MacBook Air, #AIJobs, OpenAI)"
               className="echo-input flex-1 px-4 py-3 text-sm"
             />
             <select
@@ -219,7 +219,7 @@ export default function ScrapeInput({
               <span className="whitespace-nowrap text-slate-400">Posts:</span>
               <input
                 type="range"
-                min={10}
+                aria-label="Maximum items to analyze" min={10}
                 max={50}
                 step={5}
                 value={itemCount}
@@ -249,14 +249,14 @@ export default function ScrapeInput({
               value={textTitle}
               onChange={(e) => setTextTitle(e.target.value)}
               disabled={loading}
-              placeholder="Optional report title (e.g. Q4 Product Survey)"
+              aria-label="Report title" placeholder="Optional report title (e.g. Q4 Product Survey)"
               className="echo-input w-full px-4 py-2.5 text-sm"
             />
             <textarea
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               disabled={loading}
-              rows={4}
+              rows={4} aria-label="Reviews or social posts text"
               placeholder={
                 'Paste one review or social post per line...\n' +
                 'Love the display quality and battery lasts two full days!\n' +
