@@ -1,5 +1,12 @@
 """Pydantic schema exports for EchoSight API."""
 
+from .auth import (
+    AuthResponse,
+    LoginRequest,
+    LogoutResponse,
+    SignupRequest,
+    UserResponse,
+)
 from .sentiment import (
     AnalyzedItemSchema,
     DashboardResponseSchema,
@@ -15,13 +22,18 @@ from .sentiment import (
 
 __all__ = [
     "AnalyzedItemSchema",
+    "AuthResponse",
     "DashboardResponseSchema",
     "JobSummarySchema",
     "KeywordStatSchema",
     "KpiSummarySchema",
+    "LoginRequest",
+    "LogoutResponse",
     "ModelMetricsSchema",
     "ProductScrapeRequest",
     "RawTextRequest",
+    "SignupRequest",
     "SocialScrapeRequest",
     "TrendPointSchema",
+    "UserResponse",
 ]
