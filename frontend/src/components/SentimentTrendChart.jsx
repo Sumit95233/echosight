@@ -105,7 +105,7 @@ export default function SentimentTrendChart({ trends }) {
           No chronological trend data for this run.
         </div>
       ) : (
-        <div className="h-[300px] w-full">
+        <div className="h-[356px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             {view === 'volume' ? (
               <AreaChart data={data} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
