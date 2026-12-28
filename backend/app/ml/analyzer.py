@@ -11,7 +11,6 @@ from typing import Any
 
 from app.config import get_settings
 from app.ml.preprocess import clean_text, extract_corpus_keywords, extract_keywords
-from app.ml.train import train_model
 
 SENTIMENT_LABELS = ("positive", "neutral", "negative")
 
@@ -51,6 +50,8 @@ class SentimentAnalyzer:
             return
         self._load_artifacts()
         if not self.is_loaded:
+            from app.ml.train import train_model
+
             train_model()
             self._load_artifacts()
 
