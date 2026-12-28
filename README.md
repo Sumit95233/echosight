@@ -1,8 +1,15 @@
-# EchoSight — AI Sentiment Intelligence Dashboard
+# EchoSight — Full-Stack Sentiment Analysis Dashboard
 
-EchoSight is a full-stack product review and social sentiment analysis platform powered by **FastAPI**, **scikit-learn (TF-IDF + Logistic Regression)**, **SQLite**, and a **React + Vite + Recharts** analytics dashboard.
+**EchoSight** is an end-to-end sentiment intelligence web application that scrapes product reviews or social media discussions, classifies emotional tone using a **Hybrid NLTK VADER (45%) + scikit-learn TF-IDF & Logistic Regression (55%)** ensemble, persists analysis history in **SQLite3**, and visualizes KPIs, sentiment trends, emotion tags, keyword drivers, and review breakdowns in a modern **React + Vite + Tailwind CSS + Recharts** dashboard.
 
-Scrape product reviews from URLs, pull public discussions from Reddit / Hacker News, paste raw feedback, or load the bundled sample dataset — then inspect sentiment KPIs, daily trends, sentiment distribution, dominant keywords, and searchable review-level predictions.
+## Key Features
+
+- **4 Ingestion Modes:** Product URL scraper (JSON-LD + multi-selector DOM extraction with URL-aware fallback), Social Media tracker (live Reddit JSON + multi-platform topic fallback), Paste Text batch analyzer, and drag-and-drop CSV upload.
+- **Hybrid ML Sentiment Engine:** Combines NLTK VADER compound polarity with class-balanced TF-IDF (unigram/bigram) + Logistic Regression probabilities, plus 6-tag granular emotion classification (`Joy`, `Trust`, `Neutral`, `Frustration`, `Disappointment`, `Anger`).
+- **Normalized SQLite3 Persistence:** Stores every run in `analysis_jobs` and individual scored rows in `analyzed_items` with foreign-key cascade deletion.
+- **Downloadable CSV Reports:** Stream formula-safe CSV exports directly from the Navbar or History page.
+- **Interactive Dark SaaS Dashboard:** 5 KPI cards with Net Sentiment Score (`-100` to `+100`), toggleable Volume/Score trend chart with `y=0` reference line, donut split with emotion bars, clickable Positive/Negative keyword driver bars, and searchable/sortable/paginated reviews table.
+- **Model Ops Endpoints:** Inspect persisted hold-out accuracy/F1 metrics (`model_metrics.json`) and retrain + hot-reload the classifier on demand.
 
 ## Project Structure
 
@@ -35,7 +42,8 @@ echosight/
 │   │   └── sample_dataset.csv
 │   ├── saved_models/
 │   │   ├── tfidf_vectorizer.pkl
-│   │   └── sentiment_classifier.pkl
+│   │   ├── sentiment_classifier.pkl
+│   │   └── model_metrics.json
 │   ├── requirements.txt
 │   └── .env                 # Local only (gitignored)
 ├── frontend/
@@ -60,73 +68,72 @@ echosight/
 │   │   └── index.css
 │   ├── index.html
 │   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
 │   └── vite.config.js
 ├── .gitignore
 └── README.md
 ```
 
-## Features
-
-- **Multi-Source Ingestion** — Analyze product page URLs (JSON-LD & DOM review parsing with SSRF protection), public social discussions (Reddit JSON & Hacker News Algolia API), pasted review batches, or the built-in sample dataset.
-- **Custom NLP Pipeline** — Lightweight text normalization, negation preservation (`not good` -> `not_good`), stopword filtering, TF-IDF vectorization (unigrams + bigrams), and class-balanced Logistic Regression.
-- **Rich Analytics API** — FastAPI REST endpoints returning KPI rollups, net sentiment score (`-100` to `+100`), distribution breakdown, time-series trends, keyword sentiment attribution, and review-level confidence scores.
-- **Persistent History** — Automatic SQLite storage of every analysis run so you can revisit, inspect, or delete past reports from the History view.
-- **Modern Dark Dashboard** — Responsive React + Recharts interface featuring interactive trend area charts, donut charts, sentiment-colored keyword bars, and a filterable, sortable, paginated reviews table.
-
-## API Endpoints
+## API Endpoint Reference
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/health` | Service status, version, and ML model load state |
-| `POST` | `/api/analyze` | Scrape/ingest target, run sentiment ML, persist & return analytics |
-| `POST` | `/api/analyze/text` | Quick single-text sentiment prediction |
-| `GET` | `/api/sample` | Instant analysis over the bundled `sample_dataset.csv` |
-| `GET` | `/api/history` | List saved analysis runs from SQLite |
-| `GET` | `/api/history/{id}` | Retrieve a full saved analysis run with reviews |
-| `DELETE` | `/api/history/{id}` | Delete a saved analysis run |
-| `POST` | `/api/model/retrain` | Retrain and hot-reload the TF-IDF sentiment classifier |
+| `GET` | `/api/health` | Service liveness and ML model readiness |
+| `POST` | `/api/analyze/product` | Scrape product URL reviews (with optional demo fallback) and analyze |
+| `POST` | `/api/analyze/social` | Scrape social media discussions (`reddit`, `x`, `instagram`) and analyze |
+| `POST` | `/api/analyze/text` | Analyze a batch of pasted reviews/posts |
+| `POST` | `/api/analyze/csv` | Upload a `.csv` file (`text`/`review`/`comment` column) and analyze |
+| `GET` | `/api/history` | List saved `analysis_jobs` ordered newest first |
+| `GET` | `/api/history/{job_id}` | Reconstruct full dashboard analytics for a saved job |
+| `DELETE` | `/api/history/{job_id}` | Delete a job and cascade-remove its `analyzed_items` |
+| `GET` | `/api/export/{job_id}` | Stream a downloadable CSV report for a saved job |
+| `GET` | `/api/model/metrics` | Return hold-out accuracy, F1 macro, sample count, and classes |
+| `POST` | `/api/model/retrain` | Retrain the TF-IDF + Logistic Regression model and hot-reload |
 
 ## Local Setup
 
 ### 1. Backend
 
-```bash
+**Windows PowerShell:**
+```powershell
 cd backend
 python -m venv .venv
-# Windows PowerShell:
 .venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
+pip install -r requirements.txt
+```
 
+**macOS / Linux:**
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
 Create `backend/.env` locally (gitignored):
-
 ```env
 APP_NAME=EchoSight
-APP_VERSION=1.0.0
-DEBUG=true
-DATABASE_URL=sqlite:///./echosight.db
+APP_ENV=development
+HOST=0.0.0.0
+PORT=8000
+DATABASE_PATH=./echosight.db
+MODEL_DIR=./saved_models
+DATA_PATH=./data/sample_dataset.csv
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-MODEL_DIR=saved_models
-SCRAPE_TIMEOUT=12
-MAX_REVIEWS=50
+SCRAPE_TIMEOUT=15
+MAX_SCRAPE_ITEMS=50
 ```
 
-Train the model (optional — trained artifacts are already included in `saved_models/`):
-
+Train the classifier (downloads NLTK corpora automatically on first run):
 ```bash
 python -m app.ml.train
 ```
 
-Start the FastAPI server:
-
+Start the FastAPI backend:
 ```bash
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn app.main:app --reload --port 8000
 ```
-
-Interactive API docs will be available at `http://127.0.0.1:8000/docs`.
 
 ### 2. Frontend
 
@@ -136,10 +143,11 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api` requests automatically to `http://127.0.0.1:8000`.
+Visit `http://localhost:5173`. Interactive API docs are available at `http://localhost:8000/docs`.
 
-## Tech Stack
+## Model Performance
 
-- **Backend:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy, SQLite, BeautifulSoup4, Requests
-- **ML / NLP:** scikit-learn (`TfidfVectorizer`, `LogisticRegression`), pandas, NumPy
-- **Frontend:** React, Vite, Recharts, Lucide React
+Latest stratified 80/20 hold-out evaluation (`backend/saved_models/model_metrics.json`, 300 balanced rows):
+- **Accuracy:** `90.00%`
+- **F1 Macro:** `90.08%`
+- **Classes:** `Negative`, `Neutral`, `Positive`
