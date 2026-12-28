@@ -239,7 +239,7 @@ def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, A
         (f"Solid upgrade with smooth software and dependable hardware. Five stars for the {product}!", 5.0),
         (f"The {product} works fine for basic daily tasks. Nothing groundbreaking, just acceptable overall.", 3.0),
         (f"Delivery for the {product} arrived on schedule in standard packaging. Matches the listing description.", 3.0),
-        (f"Performance on the {product} is pretty averageâ€”decent if you catch it on discount, fair at retail.", 3.0),
+        (f"Performance on the {product} is pretty average—decent if you catch it on discount, fair at retail.", 3.0),
         (f"Design looks okay in person and setup was manageable. Waiting another month to judge long-term durability.", 3.0),
         (f"Mixed feelings about the {product}: solid core features, though the companion app feels fairly basic.", 3.0),
         (f"Standard build quality for this price tier. Neither amazing nor terrible so far.", 3.0),
