@@ -3,143 +3,166 @@ import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
 import History from './pages/History';
 import {
-  analyzeTarget,
-  deleteAnalysis,
-  getAnalysisById,
-  getHealth,
-  getHistory,
-  getSampleAnalysis,
+  analyzeCsvFile,
+  analyzeProductUrl,
+  analyzeRawText,
+  analyzeSocialQuery,
+  checkHealth,
+  deleteJobById,
+  fetchHistory,
+  fetchJobById,
+  fetchModelMetrics,
 } from './services/api';
 
 export default function App() {
-  const [activePage, setActivePage] = useState('dashboard');
-  const [health, setHealth] = useState(null);
-  const [analysis, setAnalysis] = useState(null);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analysisError, setAnalysisError] = useState('');
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [apiOnline, setApiOnline] = useState(null);
+  const [modelMetrics, setModelMetrics] = useState(null);
+  const [currentData, setCurrentData] = useState(null);
 
-  const [historyItems, setHistoryItems] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [statusText, setStatusText] = useState('');
+  const [error, setError] = useState('');
+
+  const [jobs, setJobs] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
 
-  const checkHealth = useCallback(async () => {
+  const refreshSystemStatus = useCallback(async () => {
     try {
-      const data = await getHealth();
-      setHealth(data);
+      const health = await checkHealth();
+      setApiOnline(health?.status === 'ok');
     } catch {
-      setHealth({ status: 'offline', model_loaded: false });
+      setApiOnline(false);
+    }
+
+    try {
+      const metrics = await fetchModelMetrics();
+      setModelMetrics(metrics);
+    } catch {
+      // Metrics endpoint may be temporarily unreachable while API is offline.
     }
   }, []);
 
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(async (autoOpenLatest = false) => {
     setHistoryLoading(true);
     setHistoryError('');
     try {
-      const data = await getHistory(50, 0);
-      setHistoryItems(Array.isArray(data) ? data : []);
+      const list = await fetchHistory(50);
+      const safeList = Array.isArray(list) ? list : [];
+      setJobs(safeList);
+      if (autoOpenLatest && safeList.length > 0) {
+        try {
+          const latest = await fetchJobById(safeList[0].id);
+          setCurrentData(latest);
+        } catch {
+          // Keep empty state gracefully if latest job fails to load.
+        }
+      }
     } catch (err) {
-      setHistoryError(err.message || 'Unable to load analysis history.');
+      setHistoryError(err.message || 'Could not load saved history.');
     } finally {
       setHistoryLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    checkHealth();
-    const timer = setInterval(checkHealth, 30000);
-    return () => clearInterval(timer);
-  }, [checkHealth]);
+    refreshSystemStatus();
+    loadHistory(true);
+  }, [refreshSystemStatus, loadHistory]);
 
   useEffect(() => {
-    if (activePage === 'history') {
-      loadHistory();
+    if (activeTab === 'history') {
+      loadHistory(false);
     }
-  }, [activePage, loadHistory]);
+  }, [activeTab, loadHistory]);
 
-  const handleAnalyze = async (payload) => {
-    setAnalyzing(true);
-    setAnalysisError('');
+  const executeAnalysis = async (label, action) => {
+    setLoading(true);
+    setStatusText(label);
+    setError('');
     try {
-      const result = await analyzeTarget(payload);
-      setAnalysis(result);
-      checkHealth();
+      const result = await action();
+      setCurrentData(result);
+      setApiOnline(true);
+      loadHistory(false);
     } catch (err) {
-      setAnalysisError(err.message || 'Analysis failed. Verify the backend is running.');
+      setError(err.message || 'Analysis failed. Verify the FastAPI server is running.');
     } finally {
-      setAnalyzing(false);
+      setLoading(false);
+      setStatusText('');
     }
   };
 
-  const handleLoadSample = async () => {
-    setAnalyzing(true);
-    setAnalysisError('');
-    try {
-      const result = await getSampleAnalysis(60);
-      setAnalysis(result);
-      checkHealth();
-    } catch (err) {
-      setAnalysisError(err.message || 'Failed to load sample dataset.');
-    } finally {
-      setAnalyzing(false);
-    }
+  const handleOpenJob = async (jobId) => {
+    setActiveTab('dashboard');
+    await executeAnalysis('Loading saved report from SQLite...', () => fetchJobById(jobId));
   };
 
-  const handleOpenHistory = async (id) => {
-    setAnalysisError('');
-    setAnalyzing(true);
-    setActivePage('dashboard');
-    try {
-      const detail = await getAnalysisById(id);
-      setAnalysis(detail);
-    } catch (err) {
-      setAnalysisError(err.message || `Could not open run #${id}.`);
-    } finally {
-      setAnalyzing(false);
-    }
-  };
-
-  const handleDeleteHistory = async (id) => {
+  const handleDeleteJob = async (jobId) => {
     setHistoryError('');
     try {
-      await deleteAnalysis(id);
-      setHistoryItems((prev) => prev.filter((item) => item.id !== id));
-      if (analysis?.id === id) {
-        setAnalysis(null);
+      await deleteJobById(jobId);
+      setJobs((prev) => prev.filter((job) => job.id !== jobId));
+      if (currentData?.job_id === jobId) {
+        setCurrentData(null);
       }
     } catch (err) {
-      setHistoryError(err.message || `Could not delete run #${id}.`);
+      setHistoryError(err.message || 'Failed to delete analysis job.');
     }
   };
 
   return (
-    <div className="app-shell">
+    <div className="flex min-h-screen flex-col">
       <Navbar
-        activePage={activePage}
-        onNavigate={setActivePage}
-        health={health}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        apiOnline={apiOnline}
+        modelMetrics={modelMetrics}
+        activeJobId={currentData?.job_id}
       />
 
-      {activePage === 'dashboard' ? (
+      {activeTab === 'dashboard' ? (
         <Dashboard
-          analysis={analysis}
-          loading={analyzing}
-          error={analysisError}
-          onAnalyze={handleAnalyze}
-          onLoadSample={handleLoadSample}
+          data={currentData}
+          loading={loading}
+          statusText={statusText}
+          error={error}
+          onAnalyzeProduct={(url, maxItems) =>
+            executeAnalysis('Scraping product reviews & scoring sentiment...', () =>
+              analyzeProductUrl(url, maxItems)
+            )
+          }
+          onAnalyzeSocial={(query, platform, maxItems) =>
+            executeAnalysis(`Scanning ${platform} posts for "${query}"...`, () =>
+              analyzeSocialQuery(query, platform, maxItems)
+            )
+          }
+          onAnalyzeText={(title, texts) =>
+            executeAnalysis('Running hybrid VADER + TF-IDF classification...', () =>
+              analyzeRawText(title, texts)
+            )
+          }
+          onAnalyzeCsv={(file) =>
+            executeAnalysis(`Parsing ${file.name} & classifying rows...`, () =>
+              analyzeCsvFile(file)
+            )
+          }
         />
       ) : (
         <History
-          items={historyItems}
+          jobs={jobs}
           loading={historyLoading}
           error={historyError}
-          onRefresh={loadHistory}
-          onOpen={handleOpenHistory}
-          onDelete={handleDeleteHistory}
+          onRefresh={() => loadHistory(false)}
+          onOpenJob={handleOpenJob}
+          onDeleteJob={handleDeleteJob}
         />
       )}
 
-      <footer className="footer-note">
-        EchoSight · FastAPI · TF-IDF + Logistic Regression · SQLite · React &amp; Recharts
+      <footer className="border-t border-slate-400/10 py-5 text-center text-xs text-slate-500">
+        EchoSight · FastAPI · NLTK VADER + scikit-learn TF-IDF/LogReg · SQLite · React,
+        Tailwind CSS &amp; Recharts
       </footer>
     </div>
   );
