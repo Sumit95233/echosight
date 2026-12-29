@@ -9,20 +9,20 @@ from pydantic import BaseModel, Field
 
 class ProductScrapeRequest(BaseModel):
     url: str = Field(..., min_length=4, max_length=1000)
-    max_items: int = Field(default=30, ge=5, le=100)
+    max_items: int = Field(default=50, ge=5, le=200)
     use_demo_fallback: bool = Field(default=True)
 
 
 class SocialScrapeRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=200)
     platform: str = Field(default="reddit", max_length=40)
-    max_items: int = Field(default=30, ge=5, le=100)
+    max_items: int = Field(default=50, ge=5, le=200)
     use_demo_fallback: bool = Field(default=True)
 
 
 class RawTextRequest(BaseModel):
     title: str = Field(default="Custom Text Analysis", max_length=200)
-    texts: list[str] = Field(..., min_length=1, max_length=500)
+    texts: list[str] = Field(..., min_length=1, max_length=1000)
 
 
 class AnalyzedItemSchema(BaseModel):
@@ -72,6 +72,8 @@ class DashboardResponseSchema(BaseModel):
     source_label: str
     created_at: str
     scrape_mode: Literal["live", "fallback_demo", "direct"]
+    requested_items: int | None = None
+    notice: str | None = None
     kpis: KpiSummarySchema
     trends: list[TrendPointSchema]
     top_positive_keywords: list[KeywordStatSchema]
