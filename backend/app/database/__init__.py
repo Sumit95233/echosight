@@ -1,4 +1,4 @@
-"""SQLite3 database layer exports for EchoSight."""
+"""Dual-engine database layer exports (Neon PostgreSQL / SQLite3 WAL)."""
 
 from .db import (
     consume_password_reset_and_update_password,
@@ -16,6 +16,7 @@ from .db import (
     get_valid_password_reset_by_hash,
     has_recent_password_reset,
     init_db,
+    ping_db,
     revoke_session,
     save_analysis_job,
     update_user_last_login,
@@ -37,6 +38,7 @@ __all__ = [
     "get_valid_password_reset_by_hash",
     "has_recent_password_reset",
     "init_db",
+    "ping_db",
     "revoke_session",
     "save_analysis_job",
     "update_user_last_login",
