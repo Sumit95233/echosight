@@ -354,7 +354,16 @@ def build_recommendation(
         tips.append(f"Even with positive sentiment, {neg_pct:.0f}% raised concerns — buy from a seller with easy returns.")
 
     top_pro_name = pros_raw[0]["title"].lower() if pros_raw else "overall experience"
-    top_con_name = cons_raw[0]["title"].lower() if cons_raw else "minor trade-offs"
+    distinct_con = next(
+        (c for c in cons_raw if c["title"].lower() != top_pro_name),
+        None,
+    )
+    top_con_name = (
+        distinct_con["title"].lower()
+        if distinct_con is not None
+        else (cons_raw[0]["title"].lower() if cons_raw else "minor trade-offs")
+    )
+    same_aspect_debate = distinct_con is None and bool(cons_raw) and cons_raw[0]["title"].lower() == top_pro_name
 
     if is_product:
         if verdict == "Recommended":
@@ -369,7 +378,11 @@ def build_recommendation(
             summary = (
                 f"Sentiment tilts favorable ({pos_pct:.1f}% positive, {neu_pct:.1f}% neutral, {neg_pct:.1f}% negative)"
                 + (f" with a {avg_rating}/5★ average." if avg_rating is not None else ".")
-                + f" It is a reasonable pick if {top_pro_name} matters most, but weigh reported {top_con_name} first."
+                + (
+                    f" Opinions vary on {top_pro_name}, so scan buyer complaints carefully before ordering."
+                    if same_aspect_debate
+                    else f" It is a reasonable pick if {top_pro_name} matters most, but weigh reported {top_con_name} first."
+                )
             )
         elif verdict == "Wait & Compare":
             headline = f"Mixed verdict — compare alternatives before buying {subject}."
@@ -396,7 +409,11 @@ def build_recommendation(
             headline = f"Favorable outlook on {subject} with a few watchpoints."
             summary = (
                 f"Feedback leans positive ({pos_pct:.1f}% positive, {neg_pct:.1f}% negative across {total} items). "
-                f"Highlights include {top_pro_name}, though some voices raise concerns about {top_con_name}."
+                + (
+                    f"Views are divided around {top_pro_name}, so review both sides closely."
+                    if same_aspect_debate
+                    else f"Highlights include {top_pro_name}, though some voices raise concerns about {top_con_name}."
+                )
             )
         elif verdict == "Wait & Compare":
             headline = f"Polarized sentiment on {subject} — proceed thoughtfully."
