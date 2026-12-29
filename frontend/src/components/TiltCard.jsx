@@ -1,10 +1,6 @@
 import { useRef, useState } from 'react';
 
-/**
- * Lightweight GPU-accelerated 3D perspective tilt wrapper with subtle specular sheen.
- * Respects prefers-reduced-motion.
- */
-export default function TiltCard({ children, className = '', maxTilt = 7 }) {
+export default function TiltCard({ children, className = '', maxTilt = 6 }) {
   const ref = useRef(null);
   const [style, setStyle] = useState({});
   const [glow, setGlow] = useState({ x: 50, y: 50, opacity: 0 });
@@ -52,7 +48,7 @@ export default function TiltCard({ children, className = '', maxTilt = 7 }) {
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-200"
         style={{
           opacity: glow.opacity,
-          background: `radial-gradient(240px circle at ${glow.x}% ${glow.y}%, rgba(56,189,248,0.14), transparent 70%)`,
+          background: `radial-gradient(240px circle at ${glow.x}% ${glow.y}%, rgba(198,255,0,0.13), transparent 70%)`,
         }}
       />
       <div className="relative z-10 flex h-full flex-col justify-between">{children}</div>
