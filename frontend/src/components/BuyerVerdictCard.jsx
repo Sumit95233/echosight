@@ -59,7 +59,7 @@ export default function BuyerVerdictCard({ recommendation, sourceType = 'product
     <section
       id="buyer-verdict"
       aria-label={isProduct ? t.buyerTitle : t.topicTitle}
-      className={`solaris-glass overflow-hidden border ${style.border} p-5 sm:p-6`}
+      className={`solaris-glass scroll-mt-20 overflow-hidden border ${style.border} p-5 sm:p-6`}
     >
       {/* Top verdict header */}
       <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-5 lg:flex-row lg:items-start">
