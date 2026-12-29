@@ -7,10 +7,12 @@ from .analyzer import (
     reconstruct_dashboard_from_job,
 )
 from .preprocess import clean_text, ensure_nltk_resources, extract_keywords
+from .recommendation import build_recommendation
 
 __all__ = [
     "SentimentAnalyzer",
     "aggregate_analytics",
+    "build_recommendation",
     "clean_text",
     "ensure_nltk_resources",
     "extract_keywords",

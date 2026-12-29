@@ -11,6 +11,7 @@ from nltk.sentiment.vader import SentimentIntensityAnalyzer
 
 from app.config import settings
 from app.ml.preprocess import clean_text, ensure_nltk_resources, extract_keywords
+from app.ml.recommendation import build_recommendation
 
 CLASSES = ("Negative", "Neutral", "Positive")
 EMOTION_ORDER = ("Joy", "Trust", "Neutral", "Frustration", "Disappointment", "Anger")
@@ -167,25 +168,98 @@ class SentimentAnalyzer:
             "keywords": keywords,
         }
 
-    def analyze_batch(self, raw_items: list[dict[str, Any]]) -> dict[str, Any]:
-        """Run hybrid analysis across a batch and aggregate dashboard analytics."""
-        analyzed_items: list[dict[str, Any]] = []
+    def analyze_batch(
+        self,
+        raw_items: list[dict[str, Any]],
+        *,
+        source_type: str = "product_url",
+        source_label: str = "",
+    ) -> dict[str, Any]:
+        """Run vectorized hybrid batch inference and aggregate dashboard analytics."""
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        prepared: list[tuple[str, str, str, str, float | None]] = []
         for entry in raw_items:
-            text = str(entry.get("raw_text") or entry.get("text") or "").strip()
-            if not text:
+            raw = str(entry.get("raw_text") or entry.get("text") or "").strip()
+            if not raw:
                 continue
+            cleaned = clean_text(raw)
+            author = str(entry.get("author") or "Anonymous")[:120]
+            item_date = str(entry.get("item_date") or entry.get("date") or today)[:10]
+            if len(item_date) != 10:
+                item_date = today
+            safe_rating: float | None = None
+            raw_rating = entry.get("rating")
+            if raw_rating is not None:
+                try:
+                    num = float(raw_rating)
+                    if 1.0 <= num <= 5.0:
+                        safe_rating = round(num, 1)
+                except (TypeError, ValueError):
+                    safe_rating = None
+            prepared.append((raw, cleaned, author, item_date, safe_rating))
+
+        if not prepared:
+            return aggregate_analytics([], source_type=source_type, source_label=source_label)
+
+        # Vectorized TF-IDF + LogisticRegression inference in a single matrix call (much faster).
+        ml_prob_rows: list[dict[str, float]] = [
+            {"Negative": 0.33, "Neutral": 0.34, "Positive": 0.33} for _ in prepared
+        ]
+        if self.is_ready:
+            non_empty_indices = [idx for idx, row in enumerate(prepared) if row[1]]
+            if non_empty_indices:
+                corpus = [prepared[idx][1] for idx in non_empty_indices]
+                matrix = self.vectorizer.transform(corpus)
+                probs_matrix = self.classifier.predict_proba(matrix)
+                classes = [str(c) for c in self.classifier.classes_]
+                for pos_i, orig_idx in enumerate(non_empty_indices):
+                    row_probs = {label: float(prob) for label, prob in zip(classes, probs_matrix[pos_i])}
+                    for label in CLASSES:
+                        row_probs.setdefault(label, 0.0)
+                    ml_prob_rows[orig_idx] = row_probs
+
+        analyzed_items: list[dict[str, Any]] = []
+        for idx, (raw, cleaned, author, norm_date, safe_rating) in enumerate(prepared):
+            compound = self._compute_vader_compound(raw)
+            ml_probs = ml_prob_rows[idx]
+            vader_probs = self._vader_to_probs(compound)
+            blended = {
+                label: (0.55 * ml_probs[label]) + (0.45 * vader_probs[label])
+                for label in CLASSES
+            }
+            sentiment = max(blended, key=blended.get)
+            confidence = round(max(0.50, min(0.99, float(blended[sentiment]))), 4)
+            ml_probability = round(float(ml_probs[sentiment]), 4)
+            emotion_tag = self._assign_emotion(sentiment, compound, cleaned)
+            keywords = extract_keywords(cleaned, top_n=5)
             analyzed_items.append(
-                self.analyze_single(
-                    text=text,
-                    author=entry.get("author") or "Anonymous",
-                    item_date=entry.get("item_date") or entry.get("date"),
-                    rating=entry.get("rating"),
-                )
+                {
+                    "author": author,
+                    "raw_text": raw,
+                    "cleaned_text": cleaned,
+                    "sentiment": sentiment,
+                    "confidence": confidence,
+                    "vader_compound": round(compound, 4),
+                    "ml_probability": ml_probability,
+                    "emotion_tag": emotion_tag,
+                    "item_date": norm_date,
+                    "rating": safe_rating,
+                    "keywords": keywords,
+                }
             )
-        return aggregate_analytics(analyzed_items)
+        return aggregate_analytics(
+            analyzed_items,
+            source_type=source_type,
+            source_label=source_label,
+        )
 
 
-def aggregate_analytics(items: list[dict[str, Any]]) -> dict[str, Any]:
+def aggregate_analytics(
+    items: list[dict[str, Any]],
+    *,
+    source_type: str = "product_url",
+    source_label: str = "",
+) -> dict[str, Any]:
     """Build KPIs, chronological trends, keyword drivers, and emotion counts."""
     total = len(items)
     pos_count = sum(1 for i in items if i["sentiment"] == "Positive")
@@ -261,13 +335,25 @@ def aggregate_analytics(items: list[dict[str, Any]]) -> dict[str, Any]:
             for kw, cnt in neg_kw.most_common(10)
         ],
         "emotion_breakdown": emotion_counts,
+        "recommendation": build_recommendation(
+            items=items,
+            kpis=kpis,
+            source_type=source_type,
+            source_label=source_label,
+        )
+        if items
+        else None,
         "items": items,
     }
 
 
 def reconstruct_dashboard_from_job(job: dict[str, Any]) -> dict[str, Any]:
     """Rebuild a full DashboardResponseSchema dict from a persisted SQLite job."""
-    agg = aggregate_analytics(job.get("items", []))
+    agg = aggregate_analytics(
+        job.get("items", []),
+        source_type=job["source_type"],
+        source_label=job["source_label"],
+    )
     return {
         "job_id": job["id"],
         "source_type": job["source_type"],
@@ -279,6 +365,7 @@ def reconstruct_dashboard_from_job(job: dict[str, Any]) -> dict[str, Any]:
         "top_positive_keywords": agg["top_positive_keywords"],
         "top_negative_keywords": agg["top_negative_keywords"],
         "emotion_breakdown": agg["emotion_breakdown"],
+        "recommendation": agg["recommendation"],
         "items": agg["items"],
     }
 
