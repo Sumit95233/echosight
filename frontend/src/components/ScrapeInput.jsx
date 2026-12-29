@@ -193,7 +193,7 @@ export default function ScrapeInput({
         {mode === 'product' && (
           <div className="flex flex-col gap-2.5 lg:flex-row">
             <input type="text" aria-label="Product URL" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="solaris-input min-h-[42px] w-full flex-1 shrink-0 px-3.5 py-2 text-sm" />
-            <div className="flex min-h-[42px] shrink-0 items-center gap-3 rounded-xl border border-white/[0.1] bg-[#090807]/82 px-3.5 text-xs text-[#A8A095]">
+            <div className="flex min-h-[42px] shrink-0 items-center gap-3 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3.5 text-xs text-[#A8A095]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
               <input type="range" aria-label="Maximum reviews" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#E8B86D]" />
               <span className="w-5 text-right font-mono font-bold tabular-nums text-[#F5D799]">{itemCount}</span>
@@ -213,7 +213,7 @@ export default function ScrapeInput({
               <option value="x" className="bg-[#12100E] text-[#FAF6F0]">X / Twitter</option>
               <option value="instagram" className="bg-[#12100E] text-[#FAF6F0]">Instagram</option>
             </select>
-            <div className="flex min-h-[42px] shrink-0 items-center gap-3 rounded-xl border border-white/[0.1] bg-[#090807]/82 px-3.5 text-xs text-[#A8A095]">
+            <div className="flex min-h-[42px] shrink-0 items-center gap-3 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3.5 text-xs text-[#A8A095]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
               <input type="range" aria-label="Maximum posts" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#E8B86D]" />
               <span className="w-5 text-right font-mono font-bold tabular-nums text-[#F5D799]">{itemCount}</span>
@@ -298,7 +298,7 @@ export default function ScrapeInput({
       </div>
 
       {error && (
-        <div role="alert" className="mt-3 rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/12 px-3.5 py-2 text-xs text-rose-100">
+        <div role="alert" className="mt-3 rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3.5 py-2 text-xs text-rose-100">
           {error}
         </div>
       )}

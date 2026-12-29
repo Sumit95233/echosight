@@ -102,7 +102,7 @@ export default function Dashboard({
       />
 
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-[#F43F5E]/40 bg-[#F43F5E]/12 px-4 py-3 text-sm text-rose-100">
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-4 py-3 text-sm text-rose-100">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F43F5E]" aria-hidden="true" />
           <span>{error}</span>
         </div>

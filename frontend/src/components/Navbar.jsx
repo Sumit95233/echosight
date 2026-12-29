@@ -27,7 +27,7 @@ export default function Navbar({
     .join('');
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E8B86D]/[0.14] bg-[#0B0A09]/82 backdrop-blur-2xl">
+    <header className="sticky top-0 z-40 border-b border-[#E8B86D]/[0.14] bg-[#0B0A09]/[0.82] backdrop-blur-2xl">
       <div className="hairline-gold h-[2px] w-full" aria-hidden="true" />
       <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-4 sm:gap-8">
@@ -97,7 +97,7 @@ export default function Navbar({
             onClick={onRetrain}
             disabled={retraining || !apiOnline}
             title={t.retrainTitle}
-            className="hidden items-center gap-1.5 rounded-full border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#F5D799] transition hover:border-[#E8B86D]/60 hover:bg-[#E8B86D]/18 disabled:cursor-not-allowed disabled:opacity-45 lg:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#F5D799] transition hover:border-[#E8B86D]/60 hover:bg-[#E8B86D]/[0.18] disabled:cursor-not-allowed disabled:opacity-45 lg:inline-flex"
           >
             {retraining ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3 w-3" aria-hidden="true" />}
             <span className="tabular-nums">ML {accuracyPct}</span>

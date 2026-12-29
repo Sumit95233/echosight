@@ -18,8 +18,8 @@ export default function KpiCards({ kpis, scrapeMode }) {
   if (!kpis) return null;
 
   const badgeMap = {
-    live: { label: t.modeLive, cls: 'text-[#2DD4A0] border-[#2DD4A0]/35 bg-[#2DD4A0]/12' },
-    fallback_demo: { label: t.modeDemo, cls: 'text-[#F5D799] border-[#E8B86D]/35 bg-[#E8B86D]/12' },
+    live: { label: t.modeLive, cls: 'text-[#2DD4A0] border-[#2DD4A0]/35 bg-[#2DD4A0]/[0.12]' },
+    fallback_demo: { label: t.modeDemo, cls: 'text-[#F5D799] border-[#E8B86D]/35 bg-[#E8B86D]/[0.12]' },
     direct: { label: t.modeDirect, cls: 'text-[#FAF6F0] border-[#FAF6F0]/20 bg-white/[0.06]' },
   };
   const badge = badgeMap[scrapeMode] || badgeMap.direct;

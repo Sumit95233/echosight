@@ -16,8 +16,8 @@ export default function SentimentOrbWidget({ data, onNotify }) {
   const net = Number(k.net_sentiment_score ?? 0);
   const avgCompound = Number(k.avg_compound ?? 0);
   const badgeMap = {
-    live: { label: t.modeLive, cls: 'text-[#2DD4A0] border-[#2DD4A0]/35 bg-[#2DD4A0]/12' },
-    fallback_demo: { label: t.modeDemo, cls: 'text-[#F5D799] border-[#E8B86D]/35 bg-[#E8B86D]/12' },
+    live: { label: t.modeLive, cls: 'text-[#2DD4A0] border-[#2DD4A0]/35 bg-[#2DD4A0]/[0.12]' },
+    fallback_demo: { label: t.modeDemo, cls: 'text-[#F5D799] border-[#E8B86D]/35 bg-[#E8B86D]/[0.12]' },
     direct: { label: t.modeDirect, cls: 'text-[#FAF6F0] border-[#FAF6F0]/20 bg-white/[0.06]' },
   };
   const badge = badgeMap[data.scrape_mode] || badgeMap.direct;
@@ -88,7 +88,7 @@ export default function SentimentOrbWidget({ data, onNotify }) {
         {/* Smooth horizontal scrim for razor-sharp left text contrast */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#0B0A09]/95 via-[#0B0A09]/76 to-transparent"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#0B0A09]/95 via-[#0B0A09]/[0.76] to-transparent"
         />
 
         <div className="relative z-10 flex flex-col justify-between gap-6 p-6 sm:p-7 lg:flex-row lg:items-end">

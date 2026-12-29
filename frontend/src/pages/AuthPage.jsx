@@ -240,7 +240,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.45 }}
-            className="max-w-lg rounded-2xl border border-[#E8B86D]/18 bg-[#12100E]/55 p-4 backdrop-blur-xl"
+            className="max-w-lg rounded-2xl border border-[#E8B86D]/[0.18] bg-[#12100E]/55 p-4 backdrop-blur-xl"
           >
             <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A095]">
               <span>Live Polarity Spectrum</span>
@@ -423,7 +423,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                 </div>
 
                 {error && (
-                  <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/12 px-3 py-2 text-xs text-rose-100">
+                  <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3 py-2 text-xs text-rose-100">
                     {error}
                   </div>
                 )}

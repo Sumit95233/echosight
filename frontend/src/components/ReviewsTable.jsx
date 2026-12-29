@@ -5,9 +5,9 @@ import { useLanguage } from '../context/LanguageContext';
 
 const PAGE_SIZE = 10;
 const SENTIMENT_BADGE = {
-  Positive: 'bg-[#2DD4A0]/12 text-[#2DD4A0] border-[#2DD4A0]/30',
-  Neutral: 'bg-[#E8B86D]/12 text-[#F5D799] border-[#E8B86D]/30',
-  Negative: 'bg-[#F43F5E]/12 text-[#FDA4AF] border-[#F43F5E]/30',
+  Positive: 'bg-[#2DD4A0]/[0.12] text-[#2DD4A0] border-[#2DD4A0]/30',
+  Neutral: 'bg-[#E8B86D]/[0.12] text-[#F5D799] border-[#E8B86D]/30',
+  Negative: 'bg-[#F43F5E]/[0.12] text-[#FDA4AF] border-[#F43F5E]/30',
 };
 const CONF_BAR = {
   Positive: 'bg-gradient-to-r from-[#2DD4A0] to-[#10B981]',

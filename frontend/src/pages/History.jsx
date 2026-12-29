@@ -100,7 +100,7 @@ export default function History({ jobs, loading, error, onRefresh, onOpenJob, on
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-[#F43F5E]/40 bg-[#F43F5E]/12 px-4 py-3 text-sm text-rose-100">{error}</div>
+        <div role="alert" className="rounded-xl border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-4 py-3 text-sm text-rose-100">{error}</div>
       )}
 
       {!loading && filtered.length === 0 ? (
