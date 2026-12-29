@@ -17,7 +17,7 @@ function LoadingSkeleton() {
       <ScannerBar active />
       <div className="grid animate-pulse grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="cyber-glass h-28 p-4">
+          <div key={i} className="solaris-glass h-28 p-4">
             <div className="h-3 w-20 rounded bg-white/[0.08]" />
             <div className="mt-4 h-7 w-16 rounded bg-white/[0.08]" />
             <div className="mt-4 h-1.5 w-full rounded bg-white/[0.05]" />
@@ -25,8 +25,8 @@ function LoadingSkeleton() {
         ))}
       </div>
       <div className="grid animate-pulse grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="cyber-glass h-[400px] lg:col-span-8" />
-        <div className="cyber-glass h-[400px] lg:col-span-4" />
+        <div className="solaris-glass h-[400px] lg:col-span-8" />
+        <div className="solaris-glass h-[400px] lg:col-span-4" />
       </div>
     </div>
   );
@@ -70,14 +70,14 @@ export default function Dashboard({
       className="mx-auto w-full max-w-[1380px] flex-1 space-y-5 px-4 py-6 sm:px-6"
     >
       <div className="space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#06B6D4]/25 bg-[#06B6D4]/10 px-3 py-1">
-          <Sparkles className="h-3 w-3 text-[#06B6D4]" aria-hidden="true" />
-          <span className="cyber-eyebrow">{t.dashTag}</span>
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-3 py-1">
+          <Sparkles className="h-3 w-3 text-[#E8B86D]" aria-hidden="true" />
+          <span className="solaris-eyebrow">{t.dashTag}</span>
         </div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#FAF6F0] sm:text-4xl">
           {t.dashTitle1}
         </h1>
-        <p className="max-w-2xl text-sm text-slate-300">{t.dashSub}</p>
+        <p className="max-w-2xl text-sm text-[#D6CFC5]">{t.dashSub}</p>
       </div>
 
       <ScrapeInput
@@ -99,12 +99,12 @@ export default function Dashboard({
       {loading && <LoadingSkeleton />}
 
       {!loading && !data && (
-        <section className="cyber-glass flex flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#06B6D4]/30 bg-[#06B6D4]/10 text-[#67E8F9]">
+        <section className="solaris-glass flex flex-col items-center justify-center px-6 py-16 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8B86D]/30 bg-[#E8B86D]/10 text-[#F5D799]">
             <Orbit className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="font-display text-xl font-bold text-white">Ready for Signal Ingestion</h2>
-          <p className="mt-1.5 max-w-md text-sm text-slate-400">
+          <h2 className="font-display text-xl font-bold text-[#FAF6F0]">Ready for Signal Ingestion</h2>
+          <p className="mt-1.5 max-w-md text-sm text-[#A8A095]">
             Select a preset or submit a product URL, social query, text batch, or CSV file above to render the 3D sentiment telemetry.
           </p>
         </section>
