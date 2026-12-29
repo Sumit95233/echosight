@@ -6,7 +6,6 @@ import {
   Loader2,
   MessageSquareText,
   Radar,
-  Sparkles,
   UploadCloud,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -44,7 +43,7 @@ export default function ScrapeInput({
   onAnalyzeText,
   onAnalyzeCsv,
 }) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const [mode, setMode] = useState('social');
   const [url, setUrl] = useState('');
   const [query, setQuery] = useState('');
@@ -70,7 +69,7 @@ export default function ScrapeInput({
 
     if (mode === 'product') {
       if (!url.trim()) {
-        setError(lang === 'hi' ? 'Pehle kisi product ka link paste karein.' : 'Please paste a product link first.');
+        setError('Please enter a valid product URL.');
         return;
       }
       onAnalyzeProduct(url.trim(), itemCount);
@@ -79,7 +78,7 @@ export default function ScrapeInput({
 
     if (mode === 'social') {
       if (!query.trim()) {
-        setError(lang === 'hi' ? 'Pehle koi naam ya topic likhein (jaise iPhone).' : 'Please type a brand, product, or topic first.');
+        setError('Please enter a keyword, brand, or hashtag.');
         return;
       }
       onAnalyzeSocial(query.trim(), platform, itemCount);
@@ -89,16 +88,16 @@ export default function ScrapeInput({
     if (mode === 'text') {
       const lines = rawText.split('\n').map((line) => line.trim()).filter((line) => line.length >= 2);
       if (lines.length === 0) {
-        setError(lang === 'hi' ? 'Kam se kam ek review likhein.' : 'Please type or paste at least one review.');
+        setError('Please enter at least one review or comment.');
         return;
       }
-      onAnalyzeText(textTitle.trim() || `My Reviews (${lines.length})`, lines);
+      onAnalyzeText(textTitle.trim() || `Custom Analysis (${lines.length})`, lines);
       return;
     }
 
     if (mode === 'csv') {
       if (!csvFile) {
-        setError(lang === 'hi' ? 'Pehle ek .csv file chunein.' : 'Please pick or drop a .csv file first.');
+        setError('Please select a .csv file to upload.');
         return;
       }
       onAnalyzeCsv(csvFile);
@@ -109,7 +108,7 @@ export default function ScrapeInput({
     setError('');
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.csv')) {
-      setError(lang === 'hi' ? 'Sirf .csv file chalegi.' : 'Only .csv files are supported.');
+      setError('Only .csv files are supported.');
       return;
     }
     setCsvFile(file);
@@ -154,10 +153,10 @@ export default function ScrapeInput({
   };
 
   return (
-    <section className="glass-panel p-5 sm:p-6">
+    <section className="saas-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="eyebrow-soft text-[#ddd6fe]">{t.inputHeader}</span>
-        <div role="tablist" aria-label="Choose what to check" className="flex flex-wrap gap-1.5">
+        <span className="saas-label">{t.inputHeader}</span>
+        <div role="tablist" aria-label="Data source mode" className="inline-flex flex-wrap gap-1 rounded-lg border border-white/[0.08] bg-[#09090B] p-1">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -165,10 +164,10 @@ export default function ScrapeInput({
               role="tab"
               aria-selected={mode === id}
               onClick={() => { setMode(id); setError(''); }}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 mode === id
-                  ? 'border-white bg-gradient-to-b from-white to-[#e6ebf5] text-[#090b12] shadow-[0_6px_18px_-6px_rgba(255,255,255,0.4)]'
-                  : 'border-white/[0.1] bg-white/[0.04] text-slate-300 hover:border-white/[0.22] hover:bg-white/[0.08] hover:text-white'
+                  ? 'bg-[#18181B] text-[#FAFAFA]'
+                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -178,59 +177,59 @@ export default function ScrapeInput({
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         {mode === 'product' && (
-          <div className="flex flex-col gap-3 lg:flex-row">
-            <input type="text" aria-label="Product link" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="glass-input flex-1 px-4 py-3 text-sm" />
-            <div className="flex items-center gap-3 rounded-2xl border border-white/[0.1] bg-black/25 px-4 py-2 font-mono text-xs text-slate-300">
-              <span className="whitespace-nowrap font-sans text-slate-400">{t.qtyLabel}</span>
-              <input type="range" aria-label="How many reviews to check" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#a78bfa]" />
-              <span className="w-6 font-bold tabular-nums text-[#ddd6fe]">{itemCount}</span>
+          <div className="flex flex-col gap-2.5 lg:flex-row">
+            <input type="text" aria-label="Product URL" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="saas-input h-10 flex-1 px-3.5 text-sm" />
+            <div className="flex h-10 items-center gap-3 rounded-lg border border-white/[0.08] bg-[#09090B] px-3.5 text-xs text-[#A1A1AA]">
+              <span className="whitespace-nowrap">{t.qtyLabel}</span>
+              <input type="range" aria-label="Maximum reviews to analyze" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#FAFAFA]" />
+              <span className="w-5 text-right font-medium tabular-nums text-[#FAFAFA]">{itemCount}</span>
             </div>
-            <button type="submit" disabled={loading} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-3 text-sm">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            <button type="submit" disabled={loading} className="btn-primary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm">
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {t.btnProduct}
             </button>
           </div>
         )}
 
         {mode === 'social' && (
-          <div className="flex flex-col gap-3 lg:flex-row">
-            <input type="text" aria-label="Product or topic name" value={query} onChange={(e) => setQuery(e.target.value)} disabled={loading} placeholder={t.socialPlaceholder} className="glass-input flex-1 px-4 py-3 text-sm" />
-            <select value={platform} onChange={(e) => setPlatform(e.target.value)} disabled={loading} aria-label="Social media app" className="glass-input px-3.5 py-3 text-sm font-medium lg:w-40">
-              <option value="reddit" className="bg-[#0e101b] text-slate-100">Reddit</option>
-              <option value="x" className="bg-[#0e101b] text-slate-100">X / Twitter</option>
-              <option value="instagram" className="bg-[#0e101b] text-slate-100">Instagram</option>
+          <div className="flex flex-col gap-2.5 lg:flex-row">
+            <input type="text" aria-label="Social search query" value={query} onChange={(e) => setQuery(e.target.value)} disabled={loading} placeholder={t.socialPlaceholder} className="saas-input h-10 flex-1 px-3.5 text-sm" />
+            <select value={platform} onChange={(e) => setPlatform(e.target.value)} disabled={loading} aria-label="Social platform" className="saas-input h-10 px-3 text-sm lg:w-36">
+              <option value="reddit" className="bg-[#111113] text-[#FAFAFA]">Reddit</option>
+              <option value="x" className="bg-[#111113] text-[#FAFAFA]">X / Twitter</option>
+              <option value="instagram" className="bg-[#111113] text-[#FAFAFA]">Instagram</option>
             </select>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/[0.1] bg-black/25 px-4 py-2 font-mono text-xs text-slate-300">
-              <span className="whitespace-nowrap font-sans text-slate-400">{t.qtyLabel}</span>
-              <input type="range" aria-label="How many posts to check" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#a78bfa]" />
-              <span className="w-6 font-bold tabular-nums text-[#ddd6fe]">{itemCount}</span>
+            <div className="flex h-10 items-center gap-3 rounded-lg border border-white/[0.08] bg-[#09090B] px-3.5 text-xs text-[#A1A1AA]">
+              <span className="whitespace-nowrap">{t.qtyLabel}</span>
+              <input type="range" aria-label="Maximum posts to analyze" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#FAFAFA]" />
+              <span className="w-5 text-right font-medium tabular-nums text-[#FAFAFA]">{itemCount}</span>
             </div>
-            <button type="submit" disabled={loading} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-3 text-sm">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
+            <button type="submit" disabled={loading} className="btn-primary inline-flex h-10 items-center justify-center gap-2 px-4 text-sm">
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {t.btnSocial}
             </button>
           </div>
         )}
 
         {mode === 'text' && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <input type="text" aria-label="Report name" value={textTitle} onChange={(e) => setTextTitle(e.target.value)} disabled={loading} placeholder={t.textTitlePlaceholder} className="glass-input flex-1 px-4 py-2.5 text-sm" />
+              <input type="text" aria-label="Analysis title" value={textTitle} onChange={(e) => setTextTitle(e.target.value)} disabled={loading} placeholder={t.textTitlePlaceholder} className="saas-input h-10 flex-1 px-3.5 text-sm" />
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => { setTextTitle('Sample Customer Feedback'); setRawText(SAMPLE_FEEDBACK_LINES.join('\n')); setError(''); }}
-                className="rounded-xl border border-[#34d399]/35 bg-[#34d399]/12 px-4 py-2.5 text-xs font-semibold text-[#6ee7b7] transition hover:bg-[#34d399]/20"
+                className="btn-secondary h-10 px-3.5 text-xs"
               >
                 {t.loadSampleLines}
               </button>
             </div>
-            <textarea value={rawText} onChange={(e) => setRawText(e.target.value)} disabled={loading} rows={4} aria-label="Reviews text" placeholder={t.textPlaceholder} className="glass-input w-full resize-y px-4 py-3 text-sm leading-relaxed" />
+            <textarea value={rawText} onChange={(e) => setRawText(e.target.value)} disabled={loading} rows={4} aria-label="Raw text input" placeholder={t.textPlaceholder} className="saas-input w-full resize-y px-3.5 py-2.5 text-sm leading-relaxed" />
             <div className="flex justify-end">
-              <button type="submit" disabled={loading} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              <button type="submit" disabled={loading} className="btn-primary inline-flex h-9 items-center justify-center gap-2 px-4 text-sm">
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 {t.btnText}
               </button>
             </div>
@@ -243,26 +242,24 @@ export default function ScrapeInput({
               onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
               onDragLeave={() => setDragActive(false)}
               onDrop={handleDrop}
-              className={`flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-6 py-7 text-center transition ${
-                dragActive ? 'border-[#c4b5fd] bg-[#a78bfa]/15' : 'border-white/[0.18] bg-black/20 hover:border-[#c4b5fd]/55 hover:bg-white/[0.04]'
+              className={`flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-7 text-center transition ${
+                dragActive ? 'border-white/40 bg-white/[0.04]' : 'border-white/[0.14] bg-[#09090B] hover:border-white/[0.24]'
               }`}
             >
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center gap-2 focus-visible:rounded-xl">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#a78bfa]/15 text-[#c4b5fd]">
-                  <UploadCloud className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div className="text-sm font-semibold text-white">{csvFile ? `Selected: ${csvFile.name}` : t.csvDropTitle}</div>
-                <div className="text-xs text-slate-400">{t.csvDropSub}</div>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center gap-1.5">
+                <UploadCloud className="h-6 w-6 text-[#A1A1AA]" aria-hidden="true" />
+                <div className="text-sm font-medium text-[#FAFAFA]">{csvFile ? csvFile.name : t.csvDropTitle}</div>
+                <div className="text-xs text-[#A1A1AA]">{t.csvDropSub}</div>
               </button>
               <input ref={fileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => handleFilePick(e.target.files?.[0])} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" onClick={handleDownloadSampleCsv} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-[#ddd6fe] transition hover:border-[#c4b5fd]/55 hover:bg-white/[0.1]">
+              <button type="button" onClick={handleDownloadSampleCsv} className="btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs">
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.downloadSampleCsv}
               </button>
-              <button type="submit" disabled={loading || !csvFile} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
+              <button type="submit" disabled={loading || !csvFile} className="btn-primary inline-flex h-9 items-center justify-center gap-2 px-4 text-sm">
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 {t.btnCsv}
               </button>
             </div>
@@ -270,24 +267,24 @@ export default function ScrapeInput({
         )}
       </form>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3.5">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-slate-400">{t.presetsLabel}</span>
-          <button type="button" disabled={loading} onClick={() => runPreset('iphone')} className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-[#c4b5fd]/55 hover:bg-[#a78bfa]/15 hover:text-white disabled:opacity-50">{t.presetIphone}</button>
-          <button type="button" disabled={loading} onClick={() => runPreset('aijobs')} className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-[#f9a8d4]/55 hover:bg-[#f472b6]/15 hover:text-white disabled:opacity-50">{t.presetAi}</button>
-          <button type="button" disabled={loading} onClick={() => runPreset('sample')} className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-[#5eead4]/55 hover:bg-[#5eead4]/15 hover:text-white disabled:opacity-50">{t.presetSample}</button>
+          <span className="text-xs text-[#A1A1AA]">{t.presetsLabel}</span>
+          <button type="button" disabled={loading} onClick={() => runPreset('iphone')} className="rounded-md border border-white/[0.08] bg-[#09090B] px-2.5 py-1 text-xs font-medium text-[#A1A1AA] transition hover:border-white/[0.18] hover:text-[#FAFAFA] disabled:opacity-50">{t.presetIphone}</button>
+          <button type="button" disabled={loading} onClick={() => runPreset('aijobs')} className="rounded-md border border-white/[0.08] bg-[#09090B] px-2.5 py-1 text-xs font-medium text-[#A1A1AA] transition hover:border-white/[0.18] hover:text-[#FAFAFA] disabled:opacity-50">{t.presetAi}</button>
+          <button type="button" disabled={loading} onClick={() => runPreset('sample')} className="rounded-md border border-white/[0.08] bg-[#09090B] px-2.5 py-1 text-xs font-medium text-[#A1A1AA] transition hover:border-white/[0.18] hover:text-[#FAFAFA] disabled:opacity-50">{t.presetSample}</button>
         </div>
 
         {loading && (
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#ddd6fe]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#c4b5fd]" aria-hidden="true" />
-            <span>{statusText || 'Reading reviews...'}</span>
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#FAFAFA]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A1A1AA]" aria-hidden="true" />
+            <span>{statusText || 'Analyzing...'}</span>
           </div>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="mt-3 rounded-xl border border-[#fb7185]/40 bg-[#fb7185]/12 px-4 py-2.5 text-xs font-medium text-rose-100">
+        <div role="alert" className="mt-3 rounded-lg border border-[#F43F5E]/30 bg-[#F43F5E]/10 px-3.5 py-2 text-xs text-rose-200">
           {error}
         </div>
       )}
