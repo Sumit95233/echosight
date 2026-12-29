@@ -52,7 +52,29 @@ export default function ScrapeInput({
   const [url, setUrl] = useState('');
   const [query, setQuery] = useState('');
   const [platform, setPlatform] = useState('reddit');
-  const [itemCount, setItemCount] = useState(30);
+  const [itemCount, setItemCount] = useState(50);
+  const [limitInput, setLimitInput] = useState('50');
+
+  const clampLimit = (raw) => {
+    const num = Number.parseInt(String(raw), 10);
+    if (Number.isNaN(num)) return 50;
+    return Math.min(200, Math.max(5, num));
+  };
+
+  const updateLimit = (next) => {
+    const clamped = clampLimit(next);
+    setItemCount(clamped);
+    setLimitInput(String(clamped));
+    return clamped;
+  };
+
+  const handleLimitText = (val) => {
+    setLimitInput(val);
+    const num = Number.parseInt(val, 10);
+    if (!Number.isNaN(num) && num >= 5 && num <= 200) {
+      setItemCount(num);
+    }
+  };
   const [textTitle, setTextTitle] = useState('');
   const [rawText, setRawText] = useState('');
   const [csvFile, setCsvFile] = useState(null);
@@ -76,7 +98,8 @@ export default function ScrapeInput({
         setError('Please enter a valid product URL.');
         return;
       }
-      onAnalyzeProduct(url.trim(), itemCount);
+      const safeLimit = updateLimit(limitInput);
+      onAnalyzeProduct(url.trim(), safeLimit);
       return;
     }
 
@@ -85,7 +108,8 @@ export default function ScrapeInput({
         setError('Please enter a keyword, brand, or hashtag.');
         return;
       }
-      onAnalyzeSocial(query.trim(), platform, itemCount);
+      const safeLimit = updateLimit(limitInput);
+      onAnalyzeSocial(query.trim(), platform, safeLimit);
       return;
     }
 
@@ -141,13 +165,15 @@ export default function ScrapeInput({
     if (preset === 'iphone') {
       setMode('product');
       const presetUrl = 'https://www.apple.com/shop/buy-iphone/iphone-16-pro';
+      const safeLimit = updateLimit(limitInput);
       setUrl(presetUrl);
-      onAnalyzeProduct(presetUrl, 30);
+      onAnalyzeProduct(presetUrl, safeLimit);
     } else if (preset === 'aijobs') {
       setMode('social');
       setPlatform('reddit');
+      const safeLimit = updateLimit(limitInput);
       setQuery('#AIJobs');
-      onAnalyzeSocial('#AIJobs', 'reddit', 30);
+      onAnalyzeSocial('#AIJobs', 'reddit', safeLimit);
     } else {
       setMode('text');
       setTextTitle('Sample Customer Feedback');
@@ -193,10 +219,20 @@ export default function ScrapeInput({
         {mode === 'product' && (
           <div className="flex flex-col gap-2.5 lg:flex-row">
             <input type="text" aria-label="Product URL" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="solaris-input min-h-[42px] w-full flex-1 shrink-0 px-3.5 py-2 text-sm" />
-            <div className="flex min-h-[42px] shrink-0 items-center gap-3 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3.5 text-xs text-[#A8A095]">
+            <div className="flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3 text-xs text-[#A8A095]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
-              <input type="range" aria-label="Maximum reviews" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#E8B86D]" />
-              <span className="w-5 text-right font-mono font-bold tabular-nums text-[#F5D799]">{itemCount}</span>
+              <input type="range" aria-label="Maximum reviews" min={10} max={200} step={10} value={Math.min(200, Math.max(10, itemCount))} onChange={(e) => updateLimit(e.target.value)} disabled={loading} className="w-24 accent-[#E8B86D] sm:w-28" />
+              <input
+                type="number"
+                aria-label="Review limit value"
+                min={5}
+                max={200}
+                value={limitInput}
+                onChange={(e) => handleLimitText(e.target.value)}
+                onBlur={() => updateLimit(limitInput)}
+                disabled={loading}
+                className="w-12 rounded-md border border-white/[0.12] bg-[#12100E] px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums text-[#F5D799] outline-none focus:border-[#E8B86D]/70"
+              />
             </div>
             <MagneticButton type="submit" disabled={loading} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 px-5 text-sm">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -213,10 +249,20 @@ export default function ScrapeInput({
               <option value="x" className="bg-[#12100E] text-[#FAF6F0]">X / Twitter</option>
               <option value="instagram" className="bg-[#12100E] text-[#FAF6F0]">Instagram</option>
             </select>
-            <div className="flex min-h-[42px] shrink-0 items-center gap-3 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3.5 text-xs text-[#A8A095]">
+            <div className="flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3 text-xs text-[#A8A095]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
-              <input type="range" aria-label="Maximum posts" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#E8B86D]" />
-              <span className="w-5 text-right font-mono font-bold tabular-nums text-[#F5D799]">{itemCount}</span>
+              <input type="range" aria-label="Maximum posts" min={10} max={200} step={10} value={Math.min(200, Math.max(10, itemCount))} onChange={(e) => updateLimit(e.target.value)} disabled={loading} className="w-24 accent-[#E8B86D] sm:w-28" />
+              <input
+                type="number"
+                aria-label="Post limit value"
+                min={5}
+                max={200}
+                value={limitInput}
+                onChange={(e) => handleLimitText(e.target.value)}
+                onBlur={() => updateLimit(limitInput)}
+                disabled={loading}
+                className="w-12 rounded-md border border-white/[0.12] bg-[#12100E] px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums text-[#F5D799] outline-none focus:border-[#E8B86D]/70"
+              />
             </div>
             <MagneticButton type="submit" disabled={loading} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 px-5 text-sm">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
@@ -281,7 +327,34 @@ export default function ScrapeInput({
 
       <ScannerBar active={loading} className="mt-3.5" />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
+      {(mode === 'product' || mode === 'social') && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A8A095]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[#A8A095]">Batch size:</span>
+            {[25, 50, 100, 200].map((val) => {
+              const active = itemCount === val;
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => updateLimit(val)}
+                  className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums transition disabled:opacity-50 ${
+                    active
+                      ? 'border-[#E8B86D]/60 bg-[#E8B86D]/[0.16] text-[#F5D799]'
+                      : 'border-white/[0.08] bg-white/[0.02] text-[#A8A095] hover:border-white/20 hover:text-[#FAF6F0]'
+                  }`}
+                >
+                  {val}
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[11px] text-[#8E867B]">{t.limitHint}</span>
+        </div>
+      )}
+
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] text-[#A8A095]">{t.presetsLabel}</span>
           <button type="button" disabled={loading} onClick={() => runPreset('iphone')} className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#A8A095] transition hover:border-[#2DD4A0]/55 hover:text-[#2DD4A0] disabled:opacity-50">{t.presetIphone}</button>
