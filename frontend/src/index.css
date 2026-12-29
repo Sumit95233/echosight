@@ -49,11 +49,6 @@
   100% { transform: translateX(260%); }
 }
 
-@keyframes shimmerSweep {
-  0% { transform: translateX(-120%) skewX(-18deg); }
-  100% { transform: translateX(230%) skewX(-18deg); }
-}
-
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(1.22); }
@@ -119,20 +114,6 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.55),
       0 10px 28px -10px rgba(232, 184, 109, 0.55);
     transition: filter 170ms ease, box-shadow 170ms ease;
-  }
-
-  .btn-gold::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    width: 44%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-    transform: translateX(-140%) skewX(-18deg);
-    pointer-events: none;
-  }
-
-  .btn-gold:hover:not(:disabled)::after {
-    animation: shimmerSweep 0.72s ease forwards;
   }
 
   .btn-gold:hover:not(:disabled) {
@@ -230,53 +211,6 @@
   .scanner-beam,
   .status-pulse,
   .btn-gold::after {
-    animation: none !important;
-  }
-}
-
-/* Solaris Motion v7 — Marquee, Acoustic Bars, & Gold Border Shimmer */
-@keyframes eqPulse {
-  0%, 100% { transform: scaleY(0.32); }
-  50% { transform: scaleY(1); }
-}
-
-@keyframes conicRotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.eq-bar {
-  transform-origin: bottom center;
-  animation: eqPulse 1.6s ease-in-out infinite;
-}
-
-.gold-beam-frame {
-  position: relative;
-  border-radius: 1.2rem;
-  padding: 1px;
-  overflow: hidden;
-  background: rgba(232, 184, 109, 0.16);
-}
-
-.gold-beam-frame::before {
-  content: '';
-  position: absolute;
-  inset: -60%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 255deg,
-    rgba(245, 215, 153, 0.72) 295deg,
-    rgba(200, 125, 50, 0.35) 325deg,
-    transparent 360deg
-  );
-  animation: conicRotate 9s linear infinite;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .eq-bar,
-  .gold-beam-frame::before {
     animation: none !important;
   }
 }
