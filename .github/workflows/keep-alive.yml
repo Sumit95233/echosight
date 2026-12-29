@@ -72,7 +72,7 @@ jobs:
                               data = json.loads(body)
                               if data.get("status") != "ok":
                                   raise RuntimeError(f"Unexpected health status: {data}")
-                              detail = f"status=ok, model_ready={data.get('model_ready')}"
+                              detail = f"status=ok, model_ready={data.get('model_ready')}, db={data.get('database', 'unknown')}"
                           elif check["kind"] == "email":
                               data = json.loads(body)
                               detail = f"configured={data.get('email_configured')}, provider={data.get('provider')}"

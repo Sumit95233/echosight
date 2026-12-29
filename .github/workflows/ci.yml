@@ -1,0 +1,125 @@
+name: EchoSight CI Quality Gate
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: echosight-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend Compile, ML & Auth Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r requirements.txt
+
+      - name: Syntax check (compileall)
+        run: python -m compileall -q app main.py
+
+      - name: Verify ML model, DB, Auth & Forgot-Password lifecycle
+        env:
+          APP_ENV: test
+          DATABASE_PATH: ./ci_test.db
+          JWT_SECRET_KEY: ci-ephemeral-secret-key-for-testing-only-0123456789
+        run: |
+          python - <<'PY'
+          import hashlib, secrets, uuid
+          from datetime import datetime, timedelta, timezone
+          from app.config import settings
+          from app.database import (
+              consume_password_reset_and_update_password,
+              create_password_reset_token,
+              create_session,
+              create_user,
+              get_active_session_by_jti,
+              get_user_by_email,
+              get_valid_password_reset_by_hash,
+              init_db,
+              ping_db,
+          )
+          from app.database.db import _q
+          from app.auth import hash_password, verify_password
+          from app.ml import get_analyzer
+          from app.ml.train import load_model_metrics
+
+          init_db()
+          assert ping_db() is True
+          assert _q("SELECT * FROM users WHERE id = ?") == "SELECT * FROM users WHERE id = ?"
+
+          metrics = load_model_metrics()
+          assert metrics["accuracy"] >= 0.85, metrics
+
+          analyzer = get_analyzer()
+          analyzer.ensure_loaded()
+          assert analyzer.is_ready
+          res = analyzer.analyze_batch([
+              {"raw_text": "Battery easily lasts two full days and camera is sharp.", "author": "A", "item_date": "2026-12-20"},
+              {"raw_text": "Phone overheats badly and screen freezes daily, terrible purchase.", "author": "B", "item_date": "2026-12-21"},
+          ])
+          assert res["kpis"]["total_items"] == 2
+          assert res["recommendation"] is not None
+
+          uid = str(uuid.uuid4())
+          create_user(user_id=uid, full_name="CI User", email="ci@example.com", password_hash=hash_password("OldPass123!"))
+          assert get_user_by_email("CI@EXAMPLE.COM")["id"] == uid
+          jti = str(uuid.uuid4())
+          exp = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+          create_session(session_id=str(uuid.uuid4()), user_id=uid, token_jti=jti, expires_at=exp)
+          assert get_active_session_by_jti(jti) is not None
+
+          tok = secrets.token_urlsafe(32)
+          th = hashlib.sha256(tok.encode()).hexdigest()
+          rid = str(uuid.uuid4())
+          create_password_reset_token(reset_id=rid, user_id=uid, token_hash=th, expires_at=exp)
+          assert get_valid_password_reset_by_hash(th) is not None
+          assert consume_password_reset_and_update_password(reset_id=rid, user_id=uid, new_password_hash=hash_password("NewPass456!"))
+          assert get_valid_password_reset_by_hash(th) is None
+          assert get_active_session_by_jti(jti) is None
+          assert verify_password("NewPass456!", get_user_by_email("ci@example.com")["password_hash"])
+          print("CI_BACKEND_ALL_PASSED", f"acc={metrics['accuracy']}")
+          PY
+
+  frontend:
+    name: Frontend Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
