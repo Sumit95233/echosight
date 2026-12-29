@@ -28,7 +28,7 @@ _FRUSTRATION_TERMS = frozenset(
 
 
 class SentimentAnalyzer:
-    """Hybrid ensemble blending 55% TF-IDF LogisticRegression + 45% VADER."""
+    """Hybrid ensemble blending 62% TF-IDF LogisticRegression + 38% VADER."""
 
     def __init__(self) -> None:
         ensure_nltk_resources()
@@ -37,10 +37,41 @@ class SentimentAnalyzer:
         self.classifier: Any = None
         self.ensure_loaded()
 
-    @staticmethod
-    def _init_vader() -> SentimentIntensityAnalyzer | None:
+    _DOMAIN_VADER_LEXICON = {
+        "glitchy": -1.8,
+        "glitch": -1.6,
+        "scratches": -1.4,
+        "scratched": -1.5,
+        "overheats": -2.2,
+        "overheating": -2.2,
+        "laggy": -1.8,
+        "lags": -1.6,
+        "crashes": -2.0,
+        "crashing": -2.0,
+        "freezes": -1.8,
+        "frozen": -1.4,
+        "drains": -2.2,
+        "draining": -2.0,
+        "flimsy": -1.9,
+        "leakage": -2.1,
+        "leaks": -1.9,
+        "unresponsive": -1.9,
+        "outage": -2.0,
+        "timeouts": -1.6,
+        "unusable": -2.4,
+        "dent": -1.4,
+        "cracked": -2.0,
+        "defective": -2.2,
+        "refund": -1.1,
+        "overpriced": -1.8,
+    }
+
+    @classmethod
+    def _init_vader(cls) -> SentimentIntensityAnalyzer | None:
         try:
-            return SentimentIntensityAnalyzer()
+            sia = SentimentIntensityAnalyzer()
+            sia.lexicon.update(cls._DOMAIN_VADER_LEXICON)
+            return sia
         except Exception:
             return None
 
@@ -136,7 +167,7 @@ class SentimentAnalyzer:
         vader_probs = self._vader_to_probs(compound)
 
         blended = {
-            label: (0.55 * ml_probs[label]) + (0.45 * vader_probs[label])
+            label: (0.62 * ml_probs[label]) + (0.38 * vader_probs[label])
             for label in CLASSES
         }
         sentiment = max(blended, key=blended.get)
@@ -224,7 +255,7 @@ class SentimentAnalyzer:
             ml_probs = ml_prob_rows[idx]
             vader_probs = self._vader_to_probs(compound)
             blended = {
-                label: (0.55 * ml_probs[label]) + (0.45 * vader_probs[label])
+                label: (0.62 * ml_probs[label]) + (0.38 * vader_probs[label])
                 for label in CLASSES
             }
             sentiment = max(blended, key=blended.get)
