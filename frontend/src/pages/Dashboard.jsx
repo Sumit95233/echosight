@@ -95,9 +95,9 @@ export default function Dashboard({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.11] bg-white/[0.045] px-4 py-3 text-xs font-medium text-slate-200 backdrop-blur-xl">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
             <span className="font-semibold text-[#ddd6fe]">{t.guideStep1}</span>
-            <span className="text-slate-500">→</span>
+            <span className="hidden text-slate-500 sm:inline" aria-hidden="true">→</span>
             <span className="font-semibold text-white">{t.guideStep2}</span>
-            <span className="text-slate-500">→</span>
+            <span className="hidden text-slate-500 sm:inline" aria-hidden="true">→</span>
             <span className="font-semibold text-[#6ee7b7]">{t.guideStep3}</span>
           </div>
           <button
