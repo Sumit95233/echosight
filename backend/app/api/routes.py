@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from fastapi.responses import StreamingResponse
 
 from app.auth import get_current_user
+from app.config import settings
 from app.database import (
     delete_job,
     get_all_jobs,
@@ -46,6 +47,22 @@ def _csv_safe(value: Any) -> str:
     return text
 
 
+def _build_shortfall_notice(
+    *,
+    requested: int,
+    actual: int,
+    noun: str,
+    scrape_mode: str,
+) -> str | None:
+    if actual >= requested:
+        return None
+    if scrape_mode == "live":
+        return f"Requested {requested} {noun}, found {actual} available. Analyzed all {actual}."
+    if requested > settings.MAX_SCRAPE_ITEMS:
+        return f"Requested {requested} {noun}; server limit is {settings.MAX_SCRAPE_ITEMS}. Analyzed {actual}."
+    return f"Requested {requested} {noun}; analyzed all {actual} available records."
+
+
 def _persist_and_build_response(
     *,
     user_id: str,
@@ -53,6 +70,8 @@ def _persist_and_build_response(
     source_label: str,
     scrape_mode: str,
     raw_items: list[dict[str, Any]],
+    requested_items: int | None = None,
+    notice: str | None = None,
 ) -> DashboardResponseSchema:
     analyzer = get_analyzer()
     analytics = analyzer.analyze_batch(raw_items)
@@ -89,6 +108,8 @@ def _persist_and_build_response(
         source_label=source_label[:500],
         created_at=created_at,
         scrape_mode=scrape_mode,
+        requested_items=requested_items,
+        notice=notice,
         kpis=kpis,
         trends=analytics["trends"],
         top_positive_keywords=analytics["top_positive_keywords"],
@@ -124,7 +145,7 @@ def analyze_product(
     try:
         raw_items, scrape_mode = scrape_product_reviews(
             url=payload.url,
-            max_items=payload.max_items,
+            max_items=min(payload.max_items, settings.MAX_SCRAPE_ITEMS),
             use_demo_fallback=payload.use_demo_fallback,
         )
     except ValueError as exc:
@@ -136,12 +157,20 @@ def analyze_product(
             detail="Could not extract reviews from that URL. Enable demo fallback to preview.",
         )
 
+    notice = _build_shortfall_notice(
+        requested=payload.max_items,
+        actual=len(raw_items),
+        noun="reviews",
+        scrape_mode=scrape_mode,
+    )
     return _persist_and_build_response(
         user_id=current_user["id"],
         source_type="product_url",
         source_label=payload.url.strip(),
         scrape_mode=scrape_mode,
         raw_items=raw_items,
+        requested_items=payload.max_items,
+        notice=notice,
     )
 
 
@@ -161,7 +190,7 @@ def analyze_social(
     raw_items, scrape_mode = scrape_social_posts(
         query=query,
         platform=payload.platform,
-        max_items=payload.max_items,
+        max_items=min(payload.max_items, settings.MAX_SCRAPE_ITEMS),
         use_demo_fallback=payload.use_demo_fallback,
     )
     if not raw_items:
@@ -171,12 +200,20 @@ def analyze_social(
         )
 
     label = f"{query} ({payload.platform.strip().lower()})"
+    notice = _build_shortfall_notice(
+        requested=payload.max_items,
+        actual=len(raw_items),
+        noun="posts",
+        scrape_mode=scrape_mode,
+    )
     return _persist_and_build_response(
         user_id=current_user["id"],
         source_type="social_query",
         source_label=label,
         scrape_mode=scrape_mode,
         raw_items=raw_items,
+        requested_items=payload.max_items,
+        notice=notice,
     )
 
 
@@ -263,9 +300,11 @@ async def analyze_csv(
     author_col = lower_map.get("author") or lower_map.get("user") or lower_map.get("name")
     rating_col = lower_map.get("rating") or lower_map.get("stars")
 
+    total_rows = int(len(df))
+    csv_cap = settings.MAX_CSV_ROWS
     now = datetime.now(timezone.utc)
     raw_items: list[dict[str, Any]] = []
-    for idx, row in enumerate(df.head(500).to_dict(orient="records")):
+    for idx, row in enumerate(df.head(csv_cap).to_dict(orient="records")):
         raw_val = row.get(text_col)
         if pd.isna(raw_val):
             continue
@@ -295,12 +334,19 @@ async def analyze_csv(
             }
         )
 
+    csv_notice = None
+    requested_rows = None
+    if total_rows > csv_cap:
+        requested_rows = total_rows
+        csv_notice = f"CSV contained {total_rows} rows; analyzed the first {csv_cap} records."
     return _persist_and_build_response(
         user_id=current_user["id"],
         source_type="csv_upload",
         source_label=filename,
         scrape_mode="direct",
         raw_items=raw_items,
+        requested_items=requested_rows,
+        notice=csv_notice,
     )
 
 
