@@ -1,26 +1,233 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowRight,
+  ArrowUpRight,
   Check,
   Copy,
   Eye,
   EyeOff,
-  Globe,
   Loader2,
-  Lock,
-  Mail,
-  Sparkles,
-  User,
+  UserCheck,
 } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
-import Scene3D from '../components/Scene3D';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
+const PREVIEW_DATA = {
+  '7D': {
+    score: '+58',
+    delta: '+4.2%',
+    volume: '1,420 mentions',
+    pos: 64.1,
+    neu: 22.8,
+    neg: 13.1,
+    points: [38, 44, 41, 52, 49, 55, 58],
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  },
+  '14D': {
+    score: '+64',
+    delta: '+8.4%',
+    volume: '3,280 mentions',
+    pos: 68.4,
+    neu: 19.2,
+    neg: 12.4,
+    points: [42, 46, 44, 51, 54, 49, 57, 55, 60, 58, 62, 61, 63, 64],
+    labels: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13', 'D14'],
+  },
+  '30D': {
+    score: '+71',
+    delta: '+12.9%',
+    volume: '8,940 mentions',
+    pos: 72.0,
+    neu: 16.5,
+    neg: 11.5,
+    points: [45, 48, 47, 52, 50, 56, 58, 55, 61, 63, 66, 65, 69, 71],
+    labels: ['W1', 'W1', 'W1', 'W2', 'W2', 'W2', 'W2', 'W3', 'W3', 'W3', 'W4', 'W4', 'W4', 'Now'],
+  },
+};
+
+function MiniDashboardPreview() {
+  const [range, setRange] = useState('14D');
+  const [activeTone, setActiveTone] = useState('Positive');
+  const [hoverIdx, setHoverIdx] = useState(null);
+
+  const current = PREVIEW_DATA[range];
+  const pts = current.points;
+  const w = 520;
+  const h = 112;
+  const padX = 8;
+  const padY = 14;
+  const minVal = Math.min(...pts) - 6;
+  const maxVal = Math.max(...pts) + 6;
+
+  const coords = pts.map((v, i) => {
+    const x = padX + (i / (pts.length - 1)) * (w - padX * 2);
+    const y = padY + (1 - (v - minVal) / (maxVal - minVal)) * (h - padY * 2);
+    return { x, y, v, label: current.labels[i] };
+  });
+
+  const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+  const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${h} L ${coords[0].x.toFixed(1)} ${h} Z`;
+
+  const strokeHex =
+    activeTone === 'Positive' ? '#10B981' : activeTone === 'Neutral' ? '#F59E0B' : '#F43F5E';
+
+  const hovered = hoverIdx != null ? coords[hoverIdx] : coords[coords.length - 1];
+
+  const tones = [
+    { key: 'Positive', pct: current.pos, dot: 'bg-[#10B981]', text: 'text-[#10B981]' },
+    { key: 'Neutral', pct: current.neu, dot: 'bg-[#F59E0B]', text: 'text-[#F59E0B]' },
+    { key: 'Negative', pct: current.neg, dot: 'bg-[#F43F5E]', text: 'text-[#F43F5E]' },
+  ];
+
+  return (
+    <div className="saas-card overflow-hidden">
+      <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+          <span className="text-xs font-medium text-[#FAFAFA]">Live Preview</span>
+          <span className="text-xs text-[#71717A]">·</span>
+          <span className="text-xs tabular-nums text-[#A1A1AA]">{current.volume}</span>
+        </div>
+        <div role="tablist" aria-label="Preview timeframe" className="inline-flex rounded-md border border-white/[0.08] bg-[#09090B] p-0.5">
+          {['7D', '14D', '30D'].map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="tab"
+              aria-selected={range === r}
+              onClick={() => {
+                setRange(r);
+                setHoverIdx(null);
+              }}
+              className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                range === r ? 'bg-[#1C1C1F] text-[#FAFAFA]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="p-4">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[#A1A1AA]">Net Sentiment Score</div>
+            <div className="mt-0.5 flex items-baseline gap-2.5">
+              <span className="text-3xl font-semibold tracking-tight tabular-nums text-[#FAFAFA]">
+                {current.score}
+              </span>
+              <span className="inline-flex items-center gap-0.5 rounded-full border border-[#10B981]/25 bg-[#10B981]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#10B981]">
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                {current.delta}
+              </span>
+            </div>
+          </div>
+          <div className="text-right text-[11px] tabular-nums text-[#A1A1AA]">
+            <div>{hovered.label}</div>
+            <div className="font-medium text-[#FAFAFA]">Index {hovered.v}</div>
+          </div>
+        </div>
+
+        <div className="relative w-full">
+          <svg
+            viewBox={`0 0 ${w} ${h}`}
+            className="h-[112px] w-full overflow-visible"
+            role="img"
+            aria-label={`Sentiment trend sparkline for ${range}`}
+            onMouseLeave={() => setHoverIdx(null)}
+          >
+            <defs>
+              <linearGradient id="previewSparkFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={strokeHex} stopOpacity="0.18" />
+                <stop offset="100%" stopColor={strokeHex} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {[0.25, 0.5, 0.75].map((pct) => (
+              <line
+                key={pct}
+                x1={padX}
+                x2={w - padX}
+                y1={h * pct}
+                y2={h * pct}
+                stroke="rgba(255,255,255,0.06)"
+                strokeDasharray="3 3"
+              />
+            ))}
+            <path d={areaPath} fill="url(#previewSparkFill)" />
+            <path
+              d={linePath}
+              fill="none"
+              stroke={strokeHex}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {hovered && (
+              <>
+                <line
+                  x1={hovered.x}
+                  x2={hovered.x}
+                  y1={padY}
+                  y2={h}
+                  stroke="rgba(255,255,255,0.16)"
+                  strokeDasharray="2 2"
+                />
+                <circle cx={hovered.x} cy={hovered.y} r="4" fill={strokeHex} stroke="#111113" strokeWidth="2" />
+              </>
+            )}
+            {coords.map((c, idx) => (
+              <rect
+                key={idx}
+                x={c.x - w / pts.length / 2}
+                y={0}
+                width={w / pts.length}
+                height={h}
+                fill="transparent"
+                onMouseEnter={() => setHoverIdx(idx)}
+              />
+            ))}
+          </svg>
+        </div>
+
+        <div className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div style={{ width: `${current.pos}%` }} className="bg-[#10B981] transition-all duration-200" />
+          <div style={{ width: `${current.neu}%` }} className="bg-[#F59E0B] transition-all duration-200" />
+          <div style={{ width: `${current.neg}%` }} className="bg-[#F43F5E] transition-all duration-200" />
+        </div>
+
+        <div className="mt-3.5 grid grid-cols-3 gap-2">
+          {tones.map(({ key, pct, dot, text }) => {
+            const active = activeTone === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTone(key)}
+                className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-left transition ${
+                  active
+                    ? 'border-white/[0.2] bg-white/[0.05]'
+                    : 'border-white/[0.07] bg-[#09090B]/60 hover:border-white/[0.14]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#FAFAFA]">
+                  <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+                  {key}
+                </span>
+                <span className={`text-[11px] font-semibold tabular-nums ${text}`}>{pct}%</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AuthPage({ apiOnline, modelMetrics }) {
   const { login, signup, demoLogin, authBusy } = useAuth();
-  const { lang, toggleLang, t } = useLanguage();
+  const { t } = useLanguage();
   const [mode, setMode] = useState('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -56,27 +263,19 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
     setError('');
 
     if (mode === 'signup' && fullName.trim().length < 2) {
-      setError(
-        lang === 'hi'
-          ? 'Apna naam likhein (kam se kam 2 letters).'
-          : 'Please enter your name (at least 2 letters).'
-      );
+      setError('Please enter your full name (minimum 2 characters).');
       return;
     }
     if (!email.trim() || !email.includes('@')) {
-      setError(lang === 'hi' ? 'Sahi email address daalein.' : 'Please enter a valid email address.');
+      setError('Please enter a valid work email address.');
       return;
     }
     if (mode === 'signup' && password.length < 8) {
-      setError(
-        lang === 'hi'
-          ? 'Password kam se kam 8 letters ka hona chahiye.'
-          : 'Password must be at least 8 characters.'
-      );
+      setError('Password must be at least 8 characters.');
       return;
     }
     if (!password) {
-      setError(lang === 'hi' ? 'Apna password likhein.' : 'Please enter your password.');
+      setError('Please enter your password.');
       return;
     }
 
@@ -87,12 +286,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
         await login({ email: email.trim(), password });
       }
     } catch (err) {
-      setError(
-        err.message ||
-          (lang === 'hi'
-            ? 'Login nahi hua. Email aur password check karein.'
-            : 'Could not sign in. Please check your email and password.')
-      );
+      setError(err.message || 'Authentication failed. Check your credentials and try again.');
     }
   };
 
@@ -101,175 +295,87 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
     try {
       await demoLogin();
     } catch (err) {
-      setError(err.message || 'Could not start demo. Check if the backend server is running.');
+      setError(err.message || 'Unable to start demo session. Verify the API server is running.');
     }
   };
 
-  const steps = [
-    { idx: '01', title: t.authStep1Title.replace(/^\d+\.\s*/, ''), desc: t.authStep1Desc },
-    { idx: '02', title: t.authStep2Title.replace(/^\d+\.\s*/, ''), desc: t.authStep2Desc },
-    { idx: '03', title: t.authStep3Title.replace(/^\d+\.\s*/, ''), desc: t.authStep3Desc },
-  ];
-
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-4 py-4 sm:px-6 lg:py-5">
-      {/* Subtle full-bleed floating 3D liquid orb on mobile/tablet */}
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-45 lg:hidden">
-        <Scene3D variant="backdrop" className="h-full w-full" />
-      </div>
+    <div className="relative flex min-h-screen w-full items-center justify-center bg-[#09090B] px-4 py-6 sm:px-6 lg:py-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_70%_40%_at_50%_-10%,rgba(255,255,255,0.06),transparent_65%)]"
+      />
 
-      <main className="relative z-10 grid w-full max-w-6xl grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10">
-        {/* Left Open Editorial Showcase + Free-Floating Borderless 3D Liquid Sculpture */}
+      <main className="relative z-10 grid w-full max-w-[1160px] grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
         <motion.section
-          initial={{ opacity: 0, x: -18 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="relative hidden flex-col justify-between lg:col-span-7 lg:flex"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="hidden flex-col space-y-5 lg:col-span-7 lg:flex"
         >
-          {/* Minimal Floating Brand & Live Pill Bar */}
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <BrandMark size="md" />
-              <div>
-                <div className="text-[17px] font-bold leading-tight tracking-[-0.02em] text-white">
-                  EchoSight
-                </div>
-                <div className="text-[11px] font-medium tracking-[0.03em] text-slate-400">
-                  {t.brandSub}
-                </div>
-              </div>
+              <span className="text-[15px] font-semibold tracking-tight text-[#FAFAFA]">
+                EchoSight
+              </span>
             </div>
-
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.045] px-3 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-[#A1A1AA]">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#111113] px-2.5 py-1">
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-1.5 w-1.5 rounded-full ${
                     apiOnline === null
-                      ? 'bg-[#fbbf24]'
+                      ? 'bg-[#F59E0B]'
                       : apiOnline
-                        ? 'live-pulse bg-[#34d399] shadow-[0_0_10px_rgba(52,211,153,0.9)]'
-                        : 'bg-[#fb7185]'
+                        ? 'bg-[#10B981]'
+                        : 'bg-[#F43F5E]'
                   }`}
                 />
                 {apiOnline === null ? t.apiSyncing : apiOnline ? t.apiLive : t.apiOffline}
               </span>
-              <span className="rounded-full border border-[#a78bfa]/30 bg-[#a78bfa]/[0.12] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#ddd6fe] backdrop-blur-md tabular-nums">
-                AI {accuracyPct}
+              <span className="rounded-md border border-white/[0.08] bg-[#111113] px-2.5 py-1 tabular-nums">
+                Model {accuracyPct}
               </span>
-              <button
-                type="button"
-                onClick={toggleLang}
-                aria-label="Switch language between English and Hinglish"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.13] bg-white/[0.05] px-3 py-1 text-[11px] font-semibold text-slate-100 backdrop-blur-md transition hover:border-[#c4b5fd]/55 hover:bg-white/[0.1]"
-              >
-                <Globe className="h-3 w-3 text-[#c4b5fd]" aria-hidden="true" />
-                {lang === 'en' ? 'EN / हिं' : 'हिं / EN'}
-              </button>
             </div>
           </div>
 
-          {/* Flowing Magazine Headline + Borderless 3D Liquid Sculpture */}
-          <div className="relative mt-6 space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 backdrop-blur-md">
-              <Sparkles className="h-3 w-3 text-[#f9a8d4]" aria-hidden="true" />
-              <span className="eyebrow-soft text-[#e2e8f0]">{t.authTag}</span>
-            </div>
-
-            <h1 className="text-[2.65rem] font-bold leading-[1.04] tracking-[-0.035em] text-white xl:text-[3.35rem]">
+          <div className="space-y-2.5">
+            <h1 className="text-[2.35rem] font-semibold leading-[1.1] tracking-[-0.03em] text-[#FAFAFA] xl:text-[2.75rem]">
               {t.authTitleLine1}{' '}
-              <br />
-              <span className="aurora-serif-text text-[1.16em] leading-[0.98] tracking-[-0.01em]">
-                {t.authTitleLine2}
-              </span>
+              <span className="text-[#A1A1AA]">{t.authTitleLine2}</span>
             </h1>
-
-            <p className="max-w-lg text-[14px] leading-relaxed text-slate-300 xl:text-[15px]">
+            <p className="max-w-xl text-[15px] leading-relaxed text-[#A1A1AA]">
               {t.authDesc}
             </p>
           </div>
 
-          {/* Open, Frameless 3D Liquid-Iridescent Glass Sculpture — ZERO box border! */}
-          <div className="relative -mx-4 my-1 h-48 w-[calc(100%+2rem)] xl:h-56">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center justify-center"
-            >
-              <div className="h-44 w-72 rounded-full bg-gradient-to-r from-[#8b5cf6]/20 via-[#ec4899]/16 to-[#5eead4]/16 blur-3xl" />
-            </div>
-            <Scene3D variant="auth" className="h-full w-full" />
-            <div className="pointer-events-none absolute bottom-1.5 left-4 inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-[#07080d]/35 px-3 py-1 text-[10px] font-medium tracking-wide text-slate-300 backdrop-blur-md">
-              <span className="live-pulse h-1.5 w-1.5 rounded-full bg-[#c4b5fd]" />
-              {t.authOrbHint}
-            </div>
-          </div>
-
-          {/* 3 Airy Translucent Step Pills — Always 100% Visible Above the Fold */}
-          <div className="grid grid-cols-3 gap-3">
-            {steps.map(({ idx, title, desc }) => (
-              <div
-                key={idx}
-                className="rounded-2xl border border-white/[0.09] bg-white/[0.035] px-3.5 py-3 backdrop-blur-xl transition duration-200 hover:border-white/[0.2] hover:bg-white/[0.06]"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-semibold text-[#c4b5fd]">{idx}</span>
-                  <span className="h-px flex-1 bg-gradient-to-r from-[#c4b5fd]/40 to-transparent" />
-                </div>
-                <div className="mt-1.5 text-[13px] font-semibold text-white">{title}</div>
-                <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{desc}</p>
-              </div>
-            ))}
-          </div>
+          <MiniDashboardPreview />
         </motion.section>
 
-        {/* Right Floating VisionOS Frosted Glass Auth Card */}
         <motion.section
-          initial={{ opacity: 0, y: 20, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="glass-auth-card mx-auto w-full max-w-md overflow-hidden p-6 sm:p-7 lg:col-span-5"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="saas-card mx-auto w-full max-w-[420px] p-6 sm:p-7 lg:col-span-5"
         >
-          {/* Specular liquid-pearl top rim highlight */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent"
-          />
-
-          {/* Mobile Header + Language Switch */}
-          <div className="mb-4 flex items-center justify-between lg:hidden">
-            <div className="flex items-center gap-2.5">
-              <BrandMark size="sm" />
-              <span className="text-[15px] font-bold tracking-[-0.02em] text-white">
-                EchoSight
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={toggleLang}
-              aria-label="Switch language between English and Hinglish"
-              className="inline-flex items-center gap-1 rounded-full border border-white/[0.14] bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-100"
-            >
-              <Globe className="h-3 w-3 text-[#c4b5fd]" aria-hidden="true" />
-              {lang === 'en' ? 'EN / हिं' : 'हिं / EN'}
-            </button>
+          <div className="mb-5 flex items-center gap-2.5 lg:hidden">
+            <BrandMark size="sm" />
+            <span className="text-sm font-semibold tracking-tight text-[#FAFAFA]">EchoSight</span>
           </div>
 
-          <div className="mb-4">
-            <div className="eyebrow-soft mb-1 text-[#c4b5fd]">
-              {mode === 'login' ? t.authCardLoginTag : t.authCardSignupTag}
-            </div>
-            <h2 className="text-[1.75rem] font-bold leading-tight tracking-[-0.03em] text-white">
+          <div className="mb-5">
+            <h2 className="text-xl font-semibold tracking-tight text-[#FAFAFA]">
               {mode === 'login' ? t.authCardLoginTitle : t.authCardSignupTitle}
             </h2>
-            <p className="mt-1 text-xs text-slate-400 sm:text-[13px]">
+            <p className="mt-1 text-[13px] text-[#A1A1AA]">
               {mode === 'login' ? t.authCardLoginSub : t.authCardSignupSub}
             </p>
           </div>
 
-          {/* Sliding Login / Sign Up Switch — Liquid Pearl Pill */}
           <div
             role="tablist"
             aria-label="Authentication mode"
-            className="relative mb-4 grid grid-cols-2 rounded-xl border border-white/[0.1] bg-black/30 p-1"
+            className="mb-5 grid grid-cols-2 rounded-lg border border-white/[0.08] bg-[#09090B] p-1"
           >
             {['login', 'signup'].map((tab) => {
               const active = mode === tab;
@@ -283,47 +389,17 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                     setMode(tab);
                     setError('');
                   }}
-                  className={`relative z-10 rounded-lg py-2 text-xs font-bold tracking-wide transition ${
-                    active ? 'text-[#090b12]' : 'text-slate-300 hover:text-white'
+                  className={`rounded-md py-1.5 text-[13px] font-medium transition ${
+                    active ? 'bg-[#18181B] text-[#FAFAFA]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="auth-tab-pill"
-                      transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                      className="absolute inset-0 -z-10 rounded-lg bg-gradient-to-b from-white to-[#e6ebf5] shadow-[0_6px_18px_-6px_rgba(255,255,255,0.45)]"
-                    />
-                  )}
                   {tab === 'login' ? t.tabLogin : t.tabSignup}
                 </button>
               );
             })}
           </div>
 
-          {/* Show-Stopping 1-Click Iridescent Aurora Demo Button */}
-          <button
-            type="button"
-            disabled={authBusy}
-            onClick={handleDemo}
-            className="btn-aurora group mb-4 inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 text-[13px] tracking-wide"
-          >
-            {authBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Sparkles className="h-4 w-4 transition duration-300 group-hover:rotate-12" aria-hidden="true" />
-            )}
-            {t.demoBtn}
-          </button>
-
-          <div className="mb-4 flex items-center gap-3">
-            <span className="h-px flex-1 bg-white/[0.1]" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-              {mode === 'login' ? 'OR USE EMAIL' : 'OR CREATE WITH EMAIL'}
-            </span>
-            <span className="h-px flex-1 bg-white/[0.1]" />
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
             <AnimatePresence initial={false}>
               {mode === 'signup' && (
                 <motion.div
@@ -331,63 +407,47 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2 }}
+                  transition={{ duration: 0.16 }}
                   className="overflow-hidden"
                 >
-                  <label htmlFor="auth-fullname" className="mb-1 block text-xs font-medium text-slate-300">
+                  <label htmlFor="auth-fullname" className="mb-1.5 block text-xs font-medium text-[#A1A1AA]">
                     {t.fullNameLabel}
                   </label>
-                  <div className="relative">
-                    <User
-                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="auth-fullname"
-                      type="text"
-                      autoComplete="name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      disabled={authBusy}
-                      placeholder={t.fullNamePlaceholder}
-                      className="glass-input w-full py-2.5 pl-10 pr-4 text-sm"
-                    />
-                  </div>
+                  <input
+                    id="auth-fullname"
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    disabled={authBusy}
+                    placeholder={t.fullNamePlaceholder}
+                    className="saas-input h-10 w-full px-3 text-sm"
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
 
             <div>
-              <label htmlFor="auth-email" className="mb-1 block text-xs font-medium text-slate-300">
+              <label htmlFor="auth-email" className="mb-1.5 block text-xs font-medium text-[#A1A1AA]">
                 {t.emailLabel}
               </label>
-              <div className="relative">
-                <Mail
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={authBusy}
-                  placeholder={t.emailPlaceholder}
-                  className="glass-input w-full py-2.5 pl-10 pr-4 text-sm"
-                />
-              </div>
+              <input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={authBusy}
+                placeholder={t.emailPlaceholder}
+                className="saas-input h-10 w-full px-3 text-sm"
+              />
             </div>
 
             <div>
-              <label htmlFor="auth-password" className="mb-1 block text-xs font-medium text-slate-300">
+              <label htmlFor="auth-password" className="mb-1.5 block text-xs font-medium text-[#A1A1AA]">
                 {t.passwordLabel}
               </label>
               <div className="relative">
-                <Lock
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
                 <input
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
@@ -396,24 +456,20 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={authBusy}
                   placeholder={mode === 'signup' ? t.passwordPlaceholderSignup : t.passwordPlaceholderLogin}
-                  className="glass-input w-full py-2.5 pl-10 pr-11 text-sm"
+                  className="saas-input h-10 w-full pl-3 pr-10 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-white"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A1A1AA] transition hover:text-[#FAFAFA]"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                  )}
+                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
 
               {mode === 'signup' && password.length > 0 && (
-                <div className="mt-1.5 flex items-center gap-2">
+                <div className="mt-2 flex items-center gap-2">
                   <div className="flex flex-1 gap-1">
                     {[1, 2, 3].map((lvl) => (
                       <div
@@ -421,16 +477,16 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                         className={`h-1 flex-1 rounded-full transition ${
                           pwStrength >= lvl
                             ? pwStrength === 1
-                              ? 'bg-[#fb7185]'
+                              ? 'bg-[#F43F5E]'
                               : pwStrength === 2
-                                ? 'bg-[#fbbf24]'
-                                : 'bg-[#34d399]'
-                            : 'bg-white/10'
+                                ? 'bg-[#F59E0B]'
+                                : 'bg-[#10B981]'
+                            : 'bg-white/[0.08]'
                         }`}
                       />
                     ))}
                   </div>
-                  <span className="text-[10px] font-medium text-slate-400">
+                  <span className="text-[11px] text-[#A1A1AA]">
                     {pwStrength === 1 ? t.pwWeak : pwStrength === 2 ? t.pwFair : t.pwStrong}
                   </span>
                 </div>
@@ -438,41 +494,36 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
             </div>
 
             {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-[#fb7185]/40 bg-[#fb7185]/12 px-3.5 py-2 text-xs font-medium text-rose-100"
-              >
+              <div role="alert" className="rounded-lg border border-[#F43F5E]/30 bg-[#F43F5E]/10 px-3 py-2 text-xs text-rose-200">
                 {error}
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="btn-pearl inline-flex w-full items-center justify-center gap-2 px-5 py-2.5 text-sm"
-            >
-              {authBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              )}
+            <button type="submit" disabled={authBusy} className="btn-primary inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-sm">
+              {authBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {mode === 'login' ? t.submitLogin : t.submitSignup}
             </button>
           </form>
 
-          {/* Compact Demo Credentials Copy Bar */}
-          <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-white/[0.09] bg-black/25 px-3 py-2 font-mono text-[10px] text-slate-300">
+          <div className="my-4 flex items-center gap-3">
+            <span className="h-px flex-1 bg-white/[0.08]" />
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">or</span>
+            <span className="h-px flex-1 bg-white/[0.08]" />
+          </div>
+
+          <button type="button" disabled={authBusy} onClick={handleDemo} className="btn-secondary inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-sm">
+            {authBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserCheck className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />}
+            {t.demoBtn}
+          </button>
+
+          <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 text-[11px] tabular-nums text-[#A1A1AA]">
             <span className="truncate">demo@echosight.ai · EchoSight@2026!</span>
             <button
               type="button"
               onClick={handleCopyCreds}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/[0.14] bg-white/[0.06] px-2 py-1 text-[10px] font-semibold text-white transition hover:border-[#c4b5fd]/55 hover:bg-white/[0.12]"
+              className="inline-flex shrink-0 items-center gap-1 rounded border border-white/[0.1] bg-[#111113] px-2 py-0.5 text-[11px] font-medium text-[#FAFAFA] transition hover:border-white/[0.2]"
             >
-              {copied ? (
-                <Check className="h-3 w-3 text-[#34d399]" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3 w-3 text-[#c4b5fd]" aria-hidden="true" />
-              )}
+              {copied ? <Check className="h-3 w-3 text-[#10B981]" aria-hidden="true" /> : <Copy className="h-3 w-3 text-[#A1A1AA]" aria-hidden="true" />}
               {copied ? t.copiedCreds : t.copyCreds}
             </button>
           </div>
