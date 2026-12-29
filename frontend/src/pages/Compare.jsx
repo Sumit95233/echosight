@@ -527,8 +527,8 @@ export default function Compare({
                     <XAxis dataKey="metric" tick={{ fill: '#A8A095', fontSize: 11 }} axisLine={{ stroke: 'rgba(250,246,240,0.1)' }} tickLine={false} />
                     <YAxis domain={[0, 100]} tick={{ fill: '#8E867B', fontSize: 10 }} axisLine={false} tickLine={false} />
                     <Tooltip cursor={{ fill: 'rgba(232,184,109,0.06)' }} content={<CompareTooltip nameA={nameA} nameB={nameB} />} />
-                    <Bar dataKey="left" name={nameA} fill="#E8B86D" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                    <Bar dataKey="right" name={nameB} fill="#CBD5E1" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                    <Bar dataKey="left" name={nameA} fill="#E8B86D" radius={[6, 6, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+                    <Bar dataKey="right" name={nameB} fill="#CBD5E1" radius={[6, 6, 0, 0]} maxBarSize={32} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
