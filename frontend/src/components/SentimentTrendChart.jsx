@@ -17,40 +17,36 @@ function CustomTooltip({ active, payload, label, view }) {
   const row = payload[0]?.payload;
   return (
     <div className="glass-tooltip p-3 text-xs">
-      <div className="mb-1.5 font-mono font-semibold text-slate-100">{label}</div>
+      <div className="mb-1.5 font-mono font-bold text-[#fafaf9]">{label}</div>
       {view === 'volume' ? (
         <div className="space-y-1">
           {payload.map((entry) => (
             <div key={entry.dataKey} className="flex items-center justify-between gap-5">
-              <span className="inline-flex items-center gap-1.5 text-slate-300">
+              <span className="inline-flex items-center gap-1.5 text-zinc-300">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
                 {entry.name}
               </span>
-              <span className="font-mono font-bold tabular-nums text-slate-50">
-                {entry.value}
-              </span>
+              <span className="font-mono font-bold tabular-nums text-[#fafaf9]">{entry.value}</span>
             </div>
           ))}
-          <div className="mt-1.5 flex items-center justify-between gap-5 border-t border-slate-500/25 pt-1 text-slate-400">
-            <span>Avg Compound</span>
-            <span className="font-mono font-semibold text-cyan-300">
-              {Number(row?.avg_score ?? 0) > 0 ? '+' : ''}
-              {Number(row?.avg_score ?? 0).toFixed(3)}
+          <div className="mt-1.5 flex items-center justify-between gap-5 border-t border-white/10 pt-1 text-zinc-400">
+            <span>Compound</span>
+            <span className="font-mono font-bold text-[#c6ff00]">
+              {Number(row?.avg_score ?? 0) > 0 ? '+' : ''}{Number(row?.avg_score ?? 0).toFixed(3)}
             </span>
           </div>
         </div>
       ) : (
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-5">
-            <span className="text-slate-300">Avg Compound</span>
-            <span className="font-mono font-bold tabular-nums text-cyan-300">
-              {Number(row?.avg_score ?? 0) > 0 ? '+' : ''}
-              {Number(row?.avg_score ?? 0).toFixed(3)}
+            <span className="text-zinc-300">Compound</span>
+            <span className="font-mono font-bold tabular-nums text-[#c6ff00]">
+              {Number(row?.avg_score ?? 0) > 0 ? '+' : ''}{Number(row?.avg_score ?? 0).toFixed(3)}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-5 text-slate-400">
-            <span>Total Items</span>
-            <span className="font-mono font-semibold text-slate-100">{row?.total ?? 0}</span>
+          <div className="flex items-center justify-between gap-5 text-zinc-400">
+            <span>Samples</span>
+            <span className="font-mono font-bold text-[#fafaf9]">{row?.total ?? 0}</span>
           </div>
         </div>
       )}
@@ -63,133 +59,59 @@ export default function SentimentTrendChart({ trends }) {
   const data = Array.isArray(trends) ? trends : [];
 
   return (
-    <article className="echo-card flex h-full flex-col p-5">
+    <article className="signal-card flex h-full flex-col p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-50">Sentiment Trend</h2>
-          <p className="text-xs text-slate-400">
-            {view === 'volume'
-              ? 'Daily review & post volume across polarity classes'
-              : 'Average VADER compound trajectory (-1.0 to +1.0)'}
+          <div className="eyebrow mb-1 text-[#c6ff00]">04 // Polarity Dynamics</div>
+          <h2 className="font-display text-lg font-bold text-[#fafaf9]">Sentiment Timeline</h2>
+          <p className="text-xs text-zinc-400">
+            {view === 'volume' ? 'Daily signal volume by polarity class' : 'Average VADER compound trajectory [-1.0 → +1.0]'}
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-400/15 bg-[#090d16] p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setView('volume')}
-            className={`rounded-md px-3 py-1 font-semibold transition ${
-              view === 'volume'
-                ? 'bg-indigo-500 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            Volume View
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('score')}
-            className={`rounded-md px-3 py-1 font-semibold transition ${
-              view === 'score'
-                ? 'bg-cyan-500 text-slate-950'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            Score View
-          </button>
+        <div className="inline-flex rounded-full border border-white/10 bg-[#060608] p-0.5 font-mono text-[11px]">
+          <button type="button" onClick={() => setView('volume')} className={`rounded-full px-3.5 py-1 font-bold transition ${view === 'volume' ? 'bg-[#c6ff00] text-[#09090b]' : 'text-zinc-400 hover:text-zinc-100'}`}>VOLUME</button>
+          <button type="button" onClick={() => setView('score')} className={`rounded-full px-3.5 py-1 font-bold transition ${view === 'score' ? 'bg-[#ff5722] text-[#fafaf9]' : 'text-zinc-400 hover:text-zinc-100'}`}>SCORE</button>
         </div>
       </div>
 
       {data.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-14 text-sm text-slate-400">
-          No chronological trend data for this run.
-        </div>
+        <div className="flex flex-1 items-center justify-center py-14 text-sm text-zinc-400">No chronological trend data for this run.</div>
       ) : (
-        <div className="h-[356px] w-full">
+        <div className="h-[350px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             {view === 'volume' ? (
-              <AreaChart data={data} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+              <AreaChart data={data} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="echoPosGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.38} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
+                  <linearGradient id="voltPosGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#22f295" stopOpacity={0.34} />
+                    <stop offset="95%" stopColor="#22f295" stopOpacity={0.01} />
                   </linearGradient>
-                  <linearGradient id="echoNeuGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.32} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.02} />
+                  <linearGradient id="voltNeuGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#fbbf24" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#fbbf24" stopOpacity={0.01} />
                   </linearGradient>
-                  <linearGradient id="echoNegGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.36} />
-                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.02} />
+                  <linearGradient id="voltNegGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ff3b6b" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="#ff3b6b" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
-                  axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
-                  tickLine={false}
-                  tickFormatter={(v) => String(v).slice(5)}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
+                <XAxis dataKey="date" tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: 'rgba(255,255,255,0.14)' }} tickLine={false} tickFormatter={(v) => String(v).slice(5)} />
+                <YAxis allowDecimals={false} tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip view="volume" />} />
-                <Area
-                  type="monotone"
-                  dataKey="positive"
-                  name="Positive"
-                  stroke="#10b981"
-                  strokeWidth={2.2}
-                  fill="url(#echoPosGrad)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="neutral"
-                  name="Neutral"
-                  stroke="#f59e0b"
-                  strokeWidth={2}
-                  fill="url(#echoNeuGrad)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="negative"
-                  name="Negative"
-                  stroke="#f43f5e"
-                  strokeWidth={2.2}
-                  fill="url(#echoNegGrad)"
-                />
+                <Area type="monotone" dataKey="positive" name="Positive" stroke="#22f295" strokeWidth={2.4} fill="url(#voltPosGrad)" />
+                <Area type="monotone" dataKey="neutral" name="Neutral" stroke="#fbbf24" strokeWidth={2} fill="url(#voltNeuGrad)" />
+                <Area type="monotone" dataKey="negative" name="Negative" stroke="#ff3b6b" strokeWidth={2.4} fill="url(#voltNegGrad)" />
               </AreaChart>
             ) : (
-              <LineChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
-                  axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
-                  tickLine={false}
-                  tickFormatter={(v) => String(v).slice(5)}
-                />
-                <YAxis
-                  domain={[-1, 1]}
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <ReferenceLine y={0} stroke="rgba(148,163,184,0.45)" strokeDasharray="4 4" />
+              <LineChart data={data} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
+                <XAxis dataKey="date" tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: 'rgba(255,255,255,0.14)' }} tickLine={false} tickFormatter={(v) => String(v).slice(5)} />
+                <YAxis domain={[-1, 1]} tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
+                <ReferenceLine y={0} stroke="rgba(255,255,255,0.35)" strokeDasharray="4 4" />
                 <Tooltip content={<CustomTooltip view="score" />} />
-                <Line
-                  type="monotone"
-                  dataKey="avg_score"
-                  name="Avg Compound"
-                  stroke="#06b6d4"
-                  strokeWidth={2.6}
-                  dot={{ r: 4, fill: '#06b6d4', stroke: '#090d16', strokeWidth: 2 }}
-                  activeDot={{ r: 6 }}
-                />
+                <Line type="monotone" dataKey="avg_score" name="Compound" stroke="#c6ff00" strokeWidth={2.8} dot={{ r: 4, fill: '#c6ff00', stroke: '#060608', strokeWidth: 2 }} activeDot={{ r: 6, fill: '#ff5722', stroke: '#fafaf9', strokeWidth: 2 }} />
               </LineChart>
             )}
           </ResponsiveContainer>
