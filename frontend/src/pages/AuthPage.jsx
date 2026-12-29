@@ -340,8 +340,9 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           </div>
 
           <div className="space-y-2.5">
-            <h1 className="text-[2.35rem] font-semibold leading-[1.1] tracking-[-0.03em] text-[#FAFAFA] xl:text-[2.75rem]">
+            <h1 className="text-[2.05rem] font-semibold leading-[1.12] tracking-[-0.03em] text-[#FAFAFA] xl:text-[2.35rem]">
               {t.authTitleLine1}{' '}
+              <br />
               <span className="text-[#A1A1AA]">{t.authTitleLine2}</span>
             </h1>
             <p className="max-w-xl text-[15px] leading-relaxed text-[#A1A1AA]">
