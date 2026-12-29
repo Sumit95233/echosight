@@ -4,10 +4,10 @@ import { useLanguage } from '../context/LanguageContext';
 const SENTIMENT_COLORS = { Positive: '#10B981', Neutral: '#F59E0B', Negative: '#F43F5E' };
 const EMOTION_META = [
   { key: 'Joy', color: '#10B981' },
-  { key: 'Trust', color: '#34D399' },
+  { key: 'Trust', color: '#10B981' },
   { key: 'Neutral', color: '#A1A1AA' },
   { key: 'Frustration', color: '#F59E0B' },
-  { key: 'Disappointment', color: '#FB7185' },
+  { key: 'Disappointment', color: '#F43F5E' },
   { key: 'Anger', color: '#F43F5E' },
 ];
 
