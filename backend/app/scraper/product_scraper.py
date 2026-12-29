@@ -7,9 +7,10 @@ import json
 import random
 import re
 import socket
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -38,6 +39,9 @@ _DEMO_AUTHORS = (
     "Aarav M.", "Priya K.", "Lucas T.", "Sarah J.", "Rohan D.", "Emily W.",
     "Vikram S.", "Hannah B.", "Ananya V.", "Daniel P.", "Meera N.", "Noah C.",
     "Kavya R.", "Ethan G.", "Neha L.", "Chloe H.", "Siddharth K.", "Maya R.",
+    "Kabir P.", "Olivia S.", "Arjun B.", "Grace L.", "Ishaan T.", "Sophia D.",
+    "Tanvi G.", "Liam R.", "Diya C.", "Mason K.", "Riya A.", "Zoe M.",
+    "Aditya N.", "Clara V.", "Devansh S.", "Ella F.", "Karan J.", "Mia H.",
 )
 
 
@@ -253,26 +257,48 @@ def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, A
         (f"Feels cheaply made compared to earlier versions of the {product}. Huge disappointment.", 2.0),
     ]
 
+    contexts = (
+        "Tested heavily over the past week.",
+        "Verified purchase for home office use.",
+        "Bought as a gift and used daily.",
+        "Ordered during the seasonal sale.",
+        "Replaced my two-year-old unit with this one.",
+        "Using it alongside my regular daily setup.",
+        "Delivery took two days in protective packaging.",
+        "Shared this experience with family after a month.",
+        "Checked carefully right after unboxing.",
+        "Comparing directly against a pricier brand.",
+    )
+    followups = (
+        "Would update this review if anything changes.",
+        "Packaging and manuals were straightforward.",
+        "Posting after roughly three weeks of ownership.",
+        "Overall impression has stayed consistent.",
+        "Support team sent a helpful quick-start guide.",
+        "Noticed the same behavior across multiple sessions.",
+        "Definitely read other buyer photos before ordering.",
+        "Easy enough to recommend with realistic expectations.",
+    )
+
     rng.shuffle(templates)
-    count = max(12, min(max_items, 40))
+    cap = max(1, min(int(max_items), settings.MAX_SCRAPE_ITEMS))
+    span_days = 14 if cap <= 50 else (21 if cap <= 120 else 30)
     items: list[dict[str, Any]] = []
-    for idx in range(count):
+    for idx in range(cap):
         text, rating = templates[idx % len(templates)]
-        if idx >= len(templates):
-            suffix = rng.choice(
-                [
-                    " Tested heavily over the past week.",
-                    " Verified purchase for home office use.",
-                    " Bought as a gift and used daily.",
-                ]
-            )
-            text = text + suffix
-        days_ago = idx % 14
+        cycle = idx // len(templates)
+        if cycle == 1:
+            text = f"{text} {contexts[(idx + rng.randint(0, 2)) % len(contexts)]}"
+        elif cycle >= 2:
+            ctx = contexts[(idx + cycle) % len(contexts)]
+            note = followups[(idx + cycle * 3) % len(followups)]
+            text = f"{text} {ctx} {note}"
+        days_ago = idx % span_days
         item_date = (now - timedelta(days=days_ago)).strftime("%Y-%m-%d")
         items.append(
             {
                 "raw_text": text,
-                "author": _DEMO_AUTHORS[idx % len(_DEMO_AUTHORS)],
+                "author": _DEMO_AUTHORS[(idx + cycle * 5) % len(_DEMO_AUTHORS)],
                 "item_date": item_date,
                 "rating": rating,
             }
@@ -280,13 +306,33 @@ def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, A
     return items
 
 
+def _find_next_page_url(soup: BeautifulSoup, current_url: str, origin_host: str) -> str | None:
+    """Extract a safe same-host rel=next pagination link when present."""
+    link = soup.select_one('a[rel="next"][href], link[rel="next"][href]')
+    if link is None:
+        return None
+    href = str(link.get("href") or "").strip()
+    if not href or href.startswith(("#", "javascript:", "mailto:")):
+        return None
+    candidate = urljoin(current_url, href)
+    parsed = urlparse(candidate)
+    if parsed.scheme not in {"http", "https"} or (parsed.hostname or "").lower() != origin_host:
+        return None
+    try:
+        return validate_public_url(candidate)
+    except ValueError:
+        return None
+
+
 def scrape_product_reviews(
     url: str,
-    max_items: int = 30,
+    max_items: int = 50,
     use_demo_fallback: bool = True,
 ) -> tuple[list[dict[str, Any]], str]:
-    """Scrape public product reviews or return domain-aware fallback demo data."""
+    """Scrape public product reviews (with bounded same-host pagination) or fallback demo."""
     safe_url = validate_public_url(url)
+    cap = max(1, min(int(max_items), settings.MAX_SCRAPE_ITEMS))
+    origin_host = (urlparse(safe_url).hostname or "").lower()
     headers = {
         "User-Agent": settings.USER_AGENT,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -294,29 +340,48 @@ def scrape_product_reviews(
     }
 
     reviews: list[dict[str, Any]] = []
-    try:
-        response = requests.get(
-            safe_url,
-            headers=headers,
-            timeout=settings.SCRAPE_TIMEOUT,
-            allow_redirects=False,
-        )
-        if response.status_code == 200 and response.text:
-            soup = BeautifulSoup(response.text, "lxml")
-            reviews = _extract_json_ld(soup)
-            if len(reviews) < max_items:
-                seen = {r["raw_text"] for r in reviews}
-                for item in _extract_dom_reviews(soup):
-                    if item["raw_text"] not in seen:
-                        reviews.append(item)
-                        seen.add(item["raw_text"])
-    except requests.RequestException:
-        reviews = []
+    seen: set[str] = set()
+    visited_urls: set[str] = set()
+    next_url: str | None = safe_url
+    deadline = time.monotonic() + 18.0
+    max_pages = 3 if cap > 30 else 2
+
+    for _ in range(max_pages):
+        if not next_url or next_url in visited_urls or len(reviews) >= cap:
+            break
+        if time.monotonic() >= deadline:
+            break
+        visited_urls.add(next_url)
+        try:
+            response = requests.get(
+                next_url,
+                headers=headers,
+                timeout=min(settings.SCRAPE_TIMEOUT, 10),
+                allow_redirects=False,
+            )
+        except requests.RequestException:
+            break
+        if response.status_code != 200 or not response.text:
+            break
+
+        soup = BeautifulSoup(response.text, "lxml")
+        added_this_page = 0
+        for item in _extract_json_ld(soup) + _extract_dom_reviews(soup):
+            if item["raw_text"] not in seen:
+                reviews.append(item)
+                seen.add(item["raw_text"])
+                added_this_page += 1
+                if len(reviews) >= cap:
+                    break
+
+        if added_this_page == 0 or len(reviews) >= cap:
+            break
+        next_url = _find_next_page_url(soup, next_url, origin_host)
 
     if len(reviews) >= 3:
-        return reviews[:max_items], "live"
+        return reviews[:cap], "live"
 
     if use_demo_fallback:
-        return _generate_demo_product_reviews(safe_url, max_items), "fallback_demo"
+        return _generate_demo_product_reviews(safe_url, cap), "fallback_demo"
 
-    return reviews[:max_items], "live"
+    return reviews[:cap], "live"
