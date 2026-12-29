@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -14,12 +17,18 @@ from app.auth import (
     get_current_user,
     hash_password,
     sanitize_user,
+    send_password_reset_email,
     verify_password,
 )
+from app.config import settings
 from app.database import (
+    consume_password_reset_and_update_password,
     count_user_jobs,
+    create_password_reset_token,
     create_user,
     get_user_by_email,
+    get_valid_password_reset_by_hash,
+    has_recent_password_reset,
     revoke_session,
     save_analysis_job,
     update_user_last_login,
@@ -27,7 +36,12 @@ from app.database import (
 from app.ml import get_analyzer
 from app.schemas import (
     AuthResponse,
+    EmailStatusResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     LoginRequest,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
     LogoutResponse,
     SignupRequest,
     UserResponse,
@@ -172,3 +186,105 @@ def logout(
 def get_me(current_user: dict = Depends(get_current_user)) -> UserResponse:
     """Return the currently authenticated user profile."""
     return UserResponse(**sanitize_user(current_user))
+
+
+def _hash_reset_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+@router.get("/email-status", response_model=EmailStatusResponse)
+def get_email_status() -> EmailStatusResponse:
+    """Public check indicating whether transactional password-reset email is configured."""
+    return EmailStatusResponse(
+        email_configured=settings.email_configured,
+        provider=settings.email_provider,
+    )
+
+
+@router.post("/forgot-password", response_model=ForgotPasswordResponse)
+def forgot_password(payload: ForgotPasswordRequest) -> ForgotPasswordResponse:
+    """Generate a single-use password reset link and dispatch via email (anti-enumeration)."""
+    generic_msg = (
+        "If an account exists for that email, we have sent a password reset link. "
+        f"It expires in {settings.RESET_TOKEN_EXPIRE_MINUTES} minutes."
+    )
+    if not settings.email_configured:
+        return ForgotPasswordResponse(
+            accepted=False,
+            email_configured=False,
+            message=(
+                "Email delivery is not configured yet on this deployment. "
+                "Add RESEND_API_KEY (or SMTP credentials) in Vercel Environment Variables to enable reset emails."
+            ),
+        )
+
+    user = get_user_by_email(payload.email)
+    # Never reveal account existence, and never allow resetting the shared Demo Analyst sandbox.
+    if user is None or not user.get("is_active", 1) or user["email"].lower() == settings.DEMO_USER_EMAIL.strip().lower():
+        return ForgotPasswordResponse(
+            accepted=True,
+            email_configured=True,
+            message=generic_msg,
+        )
+
+    if has_recent_password_reset(user["id"], within_seconds=60):
+        return ForgotPasswordResponse(
+            accepted=True,
+            email_configured=True,
+            message=generic_msg,
+        )
+
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = _hash_reset_token(raw_token)
+    expires_at = (
+        datetime.now(timezone.utc) + timedelta(minutes=settings.RESET_TOKEN_EXPIRE_MINUTES)
+    ).isoformat()
+
+    create_password_reset_token(
+        reset_id=str(uuid.uuid4()),
+        user_id=user["id"],
+        token_hash=token_hash,
+        expires_at=expires_at,
+    )
+
+    reset_url = f"{settings.public_base_url}/?{urlencode({'reset_token': raw_token})}"
+    send_password_reset_email(
+        to_email=user["email"],
+        full_name=user.get("full_name") or "",
+        reset_url=reset_url,
+        expires_minutes=settings.RESET_TOKEN_EXPIRE_MINUTES,
+    )
+    return ForgotPasswordResponse(
+        accepted=True,
+        email_configured=True,
+        message=generic_msg,
+    )
+
+
+@router.post("/reset-password", response_model=ResetPasswordResponse)
+def reset_password(payload: ResetPasswordRequest) -> ResetPasswordResponse:
+    """Validate single-use reset token, update password hash, and revoke all active sessions."""
+    token_hash = _hash_reset_token(payload.token.strip())
+    record = get_valid_password_reset_by_hash(token_hash)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This password reset link is invalid or has expired. Please request a new one.",
+        )
+
+    new_hash = hash_password(payload.new_password)
+    ok = consume_password_reset_and_update_password(
+        reset_id=record["id"],
+        user_id=record["user_id"],
+        new_password_hash=new_hash,
+    )
+    if not ok:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This password reset link has already been used. Please request a new one.",
+        )
+
+    return ResetPasswordResponse(
+        reset=True,
+        message="Password updated successfully. Please sign in with your new password.",
+    )
