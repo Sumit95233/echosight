@@ -1,19 +1,15 @@
 export default function BrandMark({ size = 'md' }) {
-  const dim = size === 'lg' ? 'h-10 w-10' : size === 'sm' ? 'h-7 w-7' : 'h-8 w-8';
+  const dim = size === 'lg' ? 'h-11 w-11' : size === 'sm' ? 'h-8 w-8' : 'h-9 w-9';
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-lg border border-white/[0.12] bg-[#111113] text-[#FAFAFA] ${dim}`}
+      className={`relative flex shrink-0 items-center justify-center rounded-xl border border-[#06B6D4]/30 bg-[#050816] shadow-[0_0_24px_-6px_rgba(6,182,212,0.45)] ${dim}`}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
-        <path
-          d="M3 13h3.5l2.2-6 4 11 2.6-7 1.7 2H21"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+      <svg viewBox="0 0 32 32" fill="none" className="h-5 w-5">
+        <circle cx="16" cy="16" r="10.5" stroke="#06B6D4" strokeWidth="1.6" opacity="0.85" />
+        <ellipse cx="16" cy="16" rx="10.5" ry="4.5" transform="rotate(-24 16 16)" stroke="#10B981" strokeWidth="1.6" opacity="0.9" />
+        <circle cx="16" cy="16" r="2.6" fill="#10B981" />
       </svg>
     </div>
   );
