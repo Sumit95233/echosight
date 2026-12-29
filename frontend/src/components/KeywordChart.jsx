@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -61,9 +62,13 @@ function buildExcludedSet(label) {
 
 export default function KeywordChart({ positiveKeywords, negativeKeywords, sourceLabel, activeKeyword, onKeywordClick }) {
   const { t } = useLanguage();
-  const excluded = buildExcludedSet(sourceLabel);
-  const posList = (positiveKeywords || []).filter((k) => !excluded.has(String(k.keyword).toLowerCase()));
-  const negList = (negativeKeywords || []).filter((k) => !excluded.has(String(k.keyword).toLowerCase()));
+  const { posList, negList } = useMemo(() => {
+    const excluded = buildExcludedSet(sourceLabel);
+    return {
+      posList: (positiveKeywords || []).filter((k) => !excluded.has(String(k.keyword).toLowerCase())),
+      negList: (negativeKeywords || []).filter((k) => !excluded.has(String(k.keyword).toLowerCase())),
+    };
+  }, [positiveKeywords, negativeKeywords, sourceLabel]);
 
   return (
     <section className="solaris-glass p-5 sm:p-6">
