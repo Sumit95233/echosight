@@ -885,9 +885,21 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                 </div>
 
                 {infoMsg && (
-                  <div role="status" className="flex items-start gap-2 rounded-lg border border-[#2DD4A0]/35 bg-[#2DD4A0]/[0.1] px-3 py-2.5 text-xs leading-relaxed text-emerald-100">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2DD4A0]" aria-hidden="true" />
-                    <span>{infoMsg}</span>
+                  <div role="status" className="space-y-2 rounded-lg border border-[#2DD4A0]/35 bg-[#2DD4A0]/[0.1] px-3 py-2.5 text-xs leading-relaxed text-emerald-100">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2DD4A0]" aria-hidden="true" />
+                      <span>{infoMsg}</span>
+                    </div>
+                    <p className="pl-[22px] text-[11px] leading-relaxed text-[#C7BFB4]">
+                      Don&apos;t see it in Inbox or Spam? Make sure an account exists for this email (older pre-cloud accounts need a quick re-signup).{' '}
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signup')}
+                        className="font-semibold text-[#F5D799] underline-offset-2 transition hover:underline"
+                      >
+                        Create account &rarr;
+                      </button>
+                    </p>
                   </div>
                 )}
 
