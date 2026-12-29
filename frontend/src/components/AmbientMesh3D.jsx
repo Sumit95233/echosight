@@ -3,85 +3,79 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import WebGLErrorBoundary, { useWebGLSupport } from './WebGLErrorBoundary';
 
-const SENTIMENT_TINT = {
+const AMB_VERT = /* glsl */ `
+  uniform float uTime;
+  varying float vElev;
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    vec3 p = position;
+    float w = sin(p.x * 0.24 + uTime * 0.35) * cos(p.y * 0.22 - uTime * 0.24) * 1.15;
+    w += sin(p.x * 0.55 - p.y * 0.38 + uTime * 0.45) * 0.35;
+    p.z += w;
+    vElev = w;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }
+`;
+
+const AMB_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  varying float vElev;
+  varying vec2 vUv;
+
+  void main() {
+    float h = clamp((vElev + 1.4) / 2.8, 0.0, 1.0);
+    vec2 edge = abs(vUv - 0.5) * 2.0;
+    float fade = (1.0 - smoothstep(0.3, 1.0, edge.x)) * (1.0 - smoothstep(0.25, 1.0, edge.y));
+    gl_FragColor = vec4(uColor, fade * (0.04 + h * 0.13));
+  }
+`;
+
+const TINTS = {
   positive: '#2DD4A0',
   negative: '#F43F5E',
   neutral: '#E8B86D',
 };
 
-function SolarisWaveField({ sentiment = 'neutral', reducedMotion = false }) {
-  const pointsRef = useRef(null);
+function SilkHorizon({ sentiment = 'neutral', reducedMotion = false }) {
   const matRef = useRef(null);
-  const targetColor = useMemo(() => new THREE.Color(SENTIMENT_TINT.neutral), []);
+  const target = useMemo(() => new THREE.Color(TINTS.neutral), []);
 
-  const { geometry, basePositions } = useMemo(() => {
-    const cols = 42;
-    const rows = 24;
-    const count = cols * rows;
-    const positions = new Float32Array(count * 3);
-    const base = new Float32Array(count * 2);
-    let ptr = 0;
-    let bPtr = 0;
-    for (let x = 0; x < cols; x += 1) {
-      for (let z = 0; z < rows; z += 1) {
-        const px = (x - cols / 2) * 0.78;
-        const pz = (z - rows / 2) * 0.72;
-        positions[ptr] = px;
-        positions[ptr + 1] = -2.8;
-        positions[ptr + 2] = pz;
-        base[bPtr] = px;
-        base[bPtr + 1] = pz;
-        ptr += 3;
-        bPtr += 2;
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    return { geometry: geo, basePositions: base };
-  }, []);
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(TINTS.neutral) },
+    }),
+    []
+  );
 
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: AMB_VERT,
+        fragmentShader: AMB_FRAG,
+        uniforms,
+        transparent: true,
+        wireframe: true,
+        depthWrite: false,
+      }),
+    [uniforms]
+  );
 
-  useFrame((state, delta) => {
+  useEffect(() => () => material.dispose(), [material]);
+
+  useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = state.clock.getElapsedTime();
-
-    targetColor.set(SENTIMENT_TINT[sentiment] || SENTIMENT_TINT.neutral);
-    if (matRef.current) matRef.current.color.lerp(targetColor, dt * 1.8);
-
-    if (reducedMotion || !pointsRef.current) return;
-    const attr = pointsRef.current.geometry.attributes.position;
-    const arr = attr.array;
-    const count = basePositions.length / 2;
-    for (let i = 0; i < count; i += 1) {
-      const px = basePositions[i * 2];
-      const pz = basePositions[i * 2 + 1];
-      arr[i * 3 + 1] =
-        -2.6 + Math.sin(px * 0.28 + t * 0.5) * 0.34 + Math.cos(pz * 0.32 + t * 0.38) * 0.26;
-    }
-    attr.needsUpdate = true;
-    pointsRef.current.rotation.y = Math.sin(t * 0.05) * 0.05;
+    if (!reducedMotion) uniforms.uTime.value += dt * 0.85;
+    target.set(TINTS[sentiment] || TINTS.neutral);
+    uniforms.uColor.value.lerp(target, dt * 1.6);
   });
 
   return (
-    <group>
-      <points ref={pointsRef} geometry={geometry}>
-        <pointsMaterial
-          ref={matRef}
-          size={0.072}
-          color={SENTIMENT_TINT[sentiment] || SENTIMENT_TINT.neutral}
-          transparent
-          opacity={0.42}
-          depthWrite={false}
-        />
-      </points>
-      <gridHelper
-        args={[38, 36, '#E8B86D', '#29221A']}
-        position={[0, -4.4, -2]}
-        material-transparent
-        material-opacity={0.14}
-      />
-    </group>
+    <mesh position={[0, -3.6, -6]} rotation={[-1.18, 0, -0.06]} material={material} ref={matRef}>
+      <planeGeometry args={[42, 22, 48, 22]} />
+    </mesh>
   );
 }
 
@@ -93,10 +87,10 @@ export default function AmbientMesh3D({ dominantSentiment = 'neutral' }) {
 
   const tintGlow =
     dominantSentiment === 'positive'
-      ? 'radial-gradient(circle at 50% 0%, rgba(45,212,160,0.09), transparent 55%)'
+      ? 'radial-gradient(ellipse 65% 40% at 50% 0%, rgba(45,212,160,0.08), transparent 60%)'
       : dominantSentiment === 'negative'
-        ? 'radial-gradient(circle at 50% 0%, rgba(244,63,94,0.09), transparent 55%)'
-        : 'radial-gradient(circle at 50% 0%, rgba(232,184,109,0.11), transparent 55%)';
+        ? 'radial-gradient(ellipse 65% 40% at 50% 0%, rgba(244,63,94,0.08), transparent 60%)'
+        : 'radial-gradient(ellipse 65% 40% at 50% 0%, rgba(232,184,109,0.10), transparent 60%)';
 
   if (!supported) {
     return (
@@ -125,7 +119,7 @@ export default function AmbientMesh3D({ dominantSentiment = 'neutral' }) {
       >
         <Canvas
           dpr={[1, 1.25]}
-          camera={{ position: [0, 2.2, 10], fov: 46 }}
+          camera={{ position: [0, 2.0, 9.5], fov: 44 }}
           gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener('webglcontextlost', (e) => {
@@ -133,7 +127,7 @@ export default function AmbientMesh3D({ dominantSentiment = 'neutral' }) {
             });
           }}
         >
-          <SolarisWaveField sentiment={dominantSentiment} reducedMotion={prefersReduced} />
+          <SilkHorizon sentiment={dominantSentiment} reducedMotion={prefersReduced} />
         </Canvas>
       </div>
     </WebGLErrorBoundary>
