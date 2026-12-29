@@ -4,7 +4,7 @@ const STORAGE_KEY = 'echosight_lang';
 
 const STRINGS = {
   en: {
-    brandSub: '3D Sentiment Intelligence',
+    brandSub: 'Sentiment Intelligence',
     navHome: 'Dashboard',
     navSaved: 'History',
     apiLive: 'API Online',
@@ -24,7 +24,7 @@ const STRINGS = {
     authCardSignupTag: 'New Workspace',
     authCardLoginTitle: 'Sign in to EchoSight',
     authCardSignupTitle: 'Create your account',
-    authCardLoginSub: 'Launch your 3D sentiment console and saved reports.',
+    authCardLoginSub: 'Sign in to access your saved analyses and exports.',
     authCardSignupSub: 'Deploy your workspace in seconds.',
     tabLogin: 'Sign In',
     tabSignup: 'Sign Up',
