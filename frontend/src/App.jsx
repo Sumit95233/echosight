@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
-import AmbientMesh3D from './components/AmbientMesh3D';
 import BrandMark from './components/BrandMark';
 import Navbar from './components/Navbar';
 import Toast from './components/Toast';
@@ -176,15 +175,6 @@ function EchoSightWorkspace({ notify }) {
     }
   };
 
-  const netScore = Number(currentData?.kpis?.net_sentiment_score ?? 0);
-  const dominantSentiment = !currentData
-    ? 'neutral'
-    : netScore >= 8
-      ? 'positive'
-      : netScore <= -8
-        ? 'negative'
-        : 'neutral';
-
   if (initializing) {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center gap-4">
@@ -203,8 +193,6 @@ function EchoSightWorkspace({ notify }) {
 
   return (
     <div className="relative flex min-h-screen flex-col">
-      <AmbientMesh3D dominantSentiment={dominantSentiment} />
-
       <div className="relative z-10 flex min-h-screen flex-col">
         <Navbar
           activeTab={activeTab}
