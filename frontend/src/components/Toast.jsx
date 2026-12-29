@@ -5,23 +5,23 @@ import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 const STYLES = {
   success: {
     icon: CheckCircle2,
-    classes: 'border-emerald-500/40 bg-emerald-950/85 text-emerald-100',
-    iconColor: 'text-emerald-400',
+    classes: 'border-[#22f295]/45 bg-[#0b1511]/95 text-[#ecfdf5]',
+    iconColor: 'text-[#22f295]',
   },
   error: {
     icon: AlertTriangle,
-    classes: 'border-rose-500/40 bg-rose-950/85 text-rose-100',
-    iconColor: 'text-rose-400',
+    classes: 'border-[#ff3b6b]/50 bg-[#1a0b10]/95 text-[#fff1f2]',
+    iconColor: 'text-[#ff3b6b]',
   },
   warn: {
     icon: AlertTriangle,
-    classes: 'border-amber-500/40 bg-amber-950/85 text-amber-100',
-    iconColor: 'text-amber-400',
+    classes: 'border-[#fbbf24]/45 bg-[#191307]/95 text-[#fffbeb]',
+    iconColor: 'text-[#fbbf24]',
   },
   info: {
     icon: Info,
-    classes: 'border-cyan-500/40 bg-slate-900/90 text-slate-100',
-    iconColor: 'text-cyan-400',
+    classes: 'border-[#c6ff00]/45 bg-[#11130b]/95 text-[#fafaf9]',
+    iconColor: 'text-[#c6ff00]',
   },
 };
 
@@ -57,7 +57,7 @@ export default function Toast({ notice, onDismiss }) {
               type="button"
               onClick={onDismiss}
               aria-label="Dismiss notification"
-              className="rounded p-0.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+              className="rounded p-0.5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
