@@ -30,7 +30,7 @@ export default function Navbar({
     <header className="sticky top-0 z-40 border-b border-[#E8B86D]/[0.14] bg-[#0B0A09]/[0.82] backdrop-blur-2xl">
       <div className="hairline-gold h-[2px] w-full" aria-hidden="true" />
       <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-4 sm:gap-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-8">
           <button
             type="button"
             onClick={() => onTabChange('dashboard')}
@@ -60,11 +60,11 @@ export default function Navbar({
                   key={id}
                   type="button"
                   onClick={() => onTabChange(id)}
-                  className={`relative flex h-full items-center gap-1 px-2 text-xs font-semibold transition sm:gap-1.5 sm:px-3.5 sm:text-[13px] ${
+                  className={`relative flex h-full shrink-0 items-center gap-1 px-2 text-[11px] font-semibold transition sm:gap-1.5 sm:px-3.5 sm:text-[13px] ${
                     active ? 'text-[#F5D799]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
                   <span>{label}</span>
                   {active && (
                     <motion.span
@@ -79,7 +79,7 @@ export default function Navbar({
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div className="hidden items-center gap-1.5 rounded-full border border-[#FAF6F0]/[0.09] bg-[#12100E] px-2.5 py-1 font-mono text-[10px] font-medium text-[#A8A095] md:inline-flex">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
