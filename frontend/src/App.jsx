@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { Activity, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import BrandMark from './components/BrandMark';
 import Navbar from './components/Navbar';
 import Toast from './components/Toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -83,7 +84,6 @@ function EchoSightWorkspace({ notify }) {
     refreshSystemStatus();
   }, [refreshSystemStatus]);
 
-  // Reset user-scoped state cleanly whenever authenticated account changes
   useEffect(() => {
     if (isAuthenticated) {
       setCurrentData(null);
@@ -177,12 +177,10 @@ function EchoSightWorkspace({ notify }) {
 
   if (initializing) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#c6ff00] text-[#09090b] shadow-[0_0_32px_rgba(198,255,0,0.35)]">
-          <Activity className="h-7 w-7" aria-hidden="true" />
-        </div>
+      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-4">
+        <BrandMark size="lg" />
         <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
-          <Loader2 className="h-4 w-4 animate-spin text-[#c6ff00]" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin text-[#c4b5fd]" aria-hidden="true" />
           Restoring EchoSight session...
         </div>
       </div>
@@ -190,11 +188,15 @@ function EchoSightWorkspace({ notify }) {
   }
 
   if (!isAuthenticated) {
-    return <AuthPage apiOnline={apiOnline} modelMetrics={modelMetrics} />;
+    return (
+      <div className="relative z-10">
+        <AuthPage apiOnline={apiOnline} modelMetrics={modelMetrics} />
+      </div>
+    );
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -221,7 +223,7 @@ function EchoSightWorkspace({ notify }) {
             error={error}
             onAnalyzeProduct={(url, maxItems) =>
               executeAnalysis(
-                'Scraping product reviews & scoring sentiment...',
+                'Reading product reviews & scoring mood...',
                 () => analyzeProductUrl(url, maxItems),
                 'Product review analysis complete.'
               )
@@ -264,8 +266,8 @@ function EchoSightWorkspace({ notify }) {
         )}
       </AnimatePresence>
 
-      <footer className="border-t border-white/[0.07] py-5 text-center font-mono text-[11px] tracking-wider text-zinc-500">
-        ECHOSIGHT // SIGNAL LAB V2 · FastAPI + JWT/scrypt · NLTK VADER + TF-IDF · SQLite3 · Three.js · Recharts
+      <footer className="mt-4 border-t border-white/[0.07] py-6 text-center text-xs text-slate-400">
+        EchoSight · FastAPI · JWT / scrypt · NLTK VADER + TF-IDF · SQLite3 · Three.js · Recharts
       </footer>
     </div>
   );
@@ -282,11 +284,16 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <div className="aurora-canvas" aria-hidden="true">
+        <div className="aurora-blob aurora-blob-1" />
+        <div className="aurora-blob aurora-blob-2" />
+        <div className="aurora-blob aurora-blob-3" />
+      </div>
       <LanguageProvider>
-      <AuthProvider onNotify={notify}>
-        <EchoSightWorkspace notify={notify} />
-        <Toast notice={notice} onDismiss={dismiss} />
-      </AuthProvider>
+        <AuthProvider onNotify={notify}>
+          <EchoSightWorkspace notify={notify} />
+          <Toast notice={notice} onDismiss={dismiss} />
+        </AuthProvider>
       </LanguageProvider>
     </MotionConfig>
   );
