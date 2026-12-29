@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import hashlib
 import json
 import random
 import re
@@ -239,7 +240,8 @@ def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, A
     """Create realistic domain-aware fallback reviews across 14-30 days."""
     product = _extract_product_name(url)
     lower_prod = product.lower()
-    rng = random.Random(hash(url) & 0xFFFFFFFF)
+    seed = int(hashlib.sha256(url.strip().lower().encode("utf-8")).hexdigest()[:8], 16)
+    rng = random.Random(seed)
     now = datetime.now(timezone.utc)
 
     if any(tok in lower_prod for tok in _APPLIANCE_HINTS):
@@ -320,13 +322,41 @@ def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, A
         "Easy enough to recommend with realistic expectations.",
     )
 
-    rng.shuffle(templates)
+    pos_pool = [t for t in templates if t[1] >= 4.0]
+    neu_pool = [t for t in templates if 2.5 < t[1] < 4.0]
+    neg_pool = [t for t in templates if t[1] <= 2.5]
+    rng.shuffle(pos_pool)
+    rng.shuffle(neu_pool)
+    rng.shuffle(neg_pool)
+
+    # Deterministic per-URL distribution so fallback demos stay stable across cold starts
+    # and Compare Mode matchups produce realistic, distinct Buy Scores.
+    pos_ratio = rng.uniform(0.30, 0.78)
+    neu_ratio = rng.uniform(0.14, 0.24)
+    neg_ratio = max(0.12, 1.0 - pos_ratio - neu_ratio)
+    total_w = pos_ratio + neu_ratio + neg_ratio
+    pos_ratio /= total_w
+    neu_ratio /= total_w
+
     cap = max(1, min(int(max_items), settings.MAX_SCRAPE_ITEMS))
     span_days = 14 if cap <= 50 else (21 if cap <= 120 else 30)
     items: list[dict[str, Any]] = []
+    pos_i = neu_i = neg_i = 0
     for idx in range(cap):
-        text, rating = templates[idx % len(templates)]
-        cycle = idx // len(templates)
+        pick = rng.random()
+        if pick < pos_ratio:
+            text, rating = pos_pool[pos_i % len(pos_pool)]
+            cycle = pos_i // len(pos_pool)
+            pos_i += 1
+        elif pick < pos_ratio + neu_ratio:
+            text, rating = neu_pool[neu_i % len(neu_pool)]
+            cycle = neu_i // len(neu_pool)
+            neu_i += 1
+        else:
+            text, rating = neg_pool[neg_i % len(neg_pool)]
+            cycle = neg_i // len(neg_pool)
+            neg_i += 1
+
         if cycle == 1:
             text = f"{text} {contexts[(idx + rng.randint(0, 2)) % len(contexts)]}"
         elif cycle >= 2:
