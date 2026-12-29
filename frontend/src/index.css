@@ -82,7 +82,7 @@
   position: absolute;
   border-radius: 9999px;
   filter: blur(115px);
-  opacity: 0.5;
+  opacity: 0.58;
   will-change: transform;
 }
 
@@ -194,7 +194,7 @@
   }
 
   .btn-pearl:disabled {
-    opacity: 0.5;
+    opacity: 0.58;
     cursor: not-allowed;
   }
 
