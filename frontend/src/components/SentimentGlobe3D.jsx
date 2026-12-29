@@ -43,10 +43,10 @@ const FRAGMENT_SHADER = /* glsl */ `
     // Normalize height to 0..1
     float h = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
 
-    vec3 obsidian = vec3(0.045, 0.038, 0.032);
-    vec3 bronze = vec3(0.55, 0.33, 0.14);
-    vec3 gold = vec3(0.92, 0.74, 0.44);
-    vec3 champagne = vec3(0.98, 0.89, 0.68);
+    vec3 obsidian = vec3(0.035, 0.030, 0.026);
+    vec3 bronze = vec3(0.42, 0.25, 0.11);
+    vec3 gold = vec3(0.84, 0.66, 0.37);
+    vec3 champagne = vec3(0.97, 0.86, 0.62);
     vec3 emerald = vec3(0.18, 0.83, 0.63);
     vec3 crimson = vec3(0.95, 0.25, 0.37);
 
@@ -62,17 +62,17 @@ const FRAGMENT_SHADER = /* glsl */ `
     base = mix(base, emerald, posBand * smoothstep(0.52, 0.9, h) * 0.58);
     base = mix(base, crimson, negBand * smoothstep(0.52, 0.9, h) * 0.55);
 
-    // Delicate topographic contour lines
-    float contour = abs(fract(h * 11.0 - uTime * 0.06) - 0.5);
-    float line = 1.0 - smoothstep(0.025, 0.065, contour);
+    // Whisper-fine topographic contour hairlines
+    float contour = abs(fract(h * 13.0 - uTime * 0.045) - 0.5);
+    float line = 1.0 - smoothstep(0.012, 0.034, contour);
     vec3 lineColor = mix(gold, champagne, h);
-    base += lineColor * line * (0.28 + h * 0.35);
+    base += lineColor * line * (0.14 + h * 0.26);
 
     // Smooth radial edge fade so terrain melts seamlessly into #0B0A09
     vec2 edge = abs(vUv - 0.5) * 2.0;
-    float fadeX = 1.0 - smoothstep(0.45, 1.0, edge.x);
-    float fadeY = 1.0 - smoothstep(0.42, 1.0, edge.y);
-    float alpha = fadeX * fadeY * (0.35 + h * 0.62);
+    float fadeX = 1.0 - smoothstep(0.38, 0.98, edge.x);
+    float fadeY = 1.0 - smoothstep(0.35, 0.96, edge.y);
+    float alpha = fadeX * fadeY * (0.26 + h * 0.52);
 
     gl_FragColor = vec4(base, alpha);
   }
@@ -94,8 +94,8 @@ const WIRE_FRAG = /* glsl */ `
     col = mix(col, crimson, smoothstep(0.38, 0.05, vUv.x) * uNegRatio * 0.65);
 
     vec2 edge = abs(vUv - 0.5) * 2.0;
-    float fade = (1.0 - smoothstep(0.35, 0.98, edge.x)) * (1.0 - smoothstep(0.3, 0.98, edge.y));
-    gl_FragColor = vec4(col, fade * (0.14 + h * 0.34));
+    float fade = (1.0 - smoothstep(0.3, 0.95, edge.x)) * (1.0 - smoothstep(0.28, 0.94, edge.y));
+    gl_FragColor = vec4(col, fade * (0.045 + h * 0.135));
   }
 `;
 
@@ -115,7 +115,7 @@ function LiquidGoldRibbon({
     () => ({
       uTime: { value: 0 },
       uPointer: { value: new THREE.Vector2(0, 0) },
-      uAmp: { value: compact ? 0.56 : 0.72 },
+      uAmp: { value: compact ? 0.48 : 0.56 },
       uPosRatio: { value: posR },
       uNegRatio: { value: negR },
     }),
@@ -127,7 +127,7 @@ function LiquidGoldRibbon({
     () => ({
       uTime: { value: 0 },
       uPointer: { value: new THREE.Vector2(0, 0) },
-      uAmp: { value: compact ? 0.58 : 0.74 },
+      uAmp: { value: compact ? 0.50 : 0.58 },
       uPosRatio: { value: posR },
       uNegRatio: { value: negR },
     }),
@@ -171,8 +171,8 @@ function LiquidGoldRibbon({
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     if (!reducedMotion) {
-      uniformsMain.uTime.value += dt * 0.9;
-      uniformsWire.uTime.value += dt * 0.9;
+      uniformsMain.uTime.value += dt * 0.62;
+      uniformsWire.uTime.value += dt * 0.62;
     }
 
     uniformsMain.uPointer.value.lerp(state.pointer, dt * 3.0);
@@ -185,7 +185,7 @@ function LiquidGoldRibbon({
 
     if (groupRef.current) {
       const targetRz = reducedMotion ? -0.14 : -0.14 + state.pointer.x * 0.08;
-      const targetRx = reducedMotion ? -1.04 : -1.04 - state.pointer.y * 0.09;
+      const targetRx = reducedMotion ? -1.12 : -1.12 - state.pointer.y * 0.07;
       groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, targetRz, dt * 2.5);
       groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, targetRx, dt * 2.5);
     }
@@ -197,7 +197,7 @@ function LiquidGoldRibbon({
   const segY = compact ? 40 : 54;
 
   return (
-    <group ref={groupRef} position={[0, compact ? -0.15 : -0.55, 0]} rotation={[-1.04, 0, -0.14]}>
+    <group ref={groupRef} position={[compact ? 0 : 0.55, compact ? -0.15 : -1.05, -0.2]} rotation={[-1.12, 0, -0.12]}>
       <mesh material={matMain}>
         <planeGeometry args={[planeW, planeH, segX, segY]} />
       </mesh>
