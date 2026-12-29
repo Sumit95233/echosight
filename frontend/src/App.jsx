@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
+import AmbientMesh3D from './components/AmbientMesh3D';
 import BrandMark from './components/BrandMark';
 import Navbar from './components/Navbar';
 import Toast from './components/Toast';
@@ -128,7 +129,7 @@ function EchoSightWorkspace({ notify }) {
 
   const handleOpenJob = async (jobId) => {
     setActiveTab('dashboard');
-    await executeAnalysis('Loading saved report...', () => fetchJobById(jobId));
+    await executeAnalysis('Loading saved report from SQLite...', () => fetchJobById(jobId));
   };
 
   const handleDeleteJob = async (jobId) => {
@@ -175,13 +176,22 @@ function EchoSightWorkspace({ notify }) {
     }
   };
 
+  const netScore = Number(currentData?.kpis?.net_sentiment_score ?? 0);
+  const dominantSentiment = !currentData
+    ? 'neutral'
+    : netScore >= 8
+      ? 'positive'
+      : netScore <= -8
+        ? 'negative'
+        : 'neutral';
+
   if (initializing) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#09090B]">
+      <div className="relative flex min-h-screen flex-col items-center justify-center gap-4">
         <BrandMark size="lg" />
-        <div className="flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FAFAFA]" aria-hidden="true" />
-          Restoring session...
+        <div className="flex items-center gap-2 font-mono text-xs text-slate-300">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#06B6D4]" aria-hidden="true" />
+          Initializing 3D sentiment engine...
         </div>
       </div>
     );
@@ -192,79 +202,83 @@ function EchoSightWorkspace({ notify }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#09090B]">
-      <Navbar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        apiOnline={apiOnline}
-        modelMetrics={modelMetrics}
-        activeJobId={currentData?.job_id}
-        activeJobLabel={currentData?.source_label}
-        onExportCsv={handleExportCsv}
-        exporting={exportingId === currentData?.job_id && exportingId !== null}
-        onRetrain={handleRetrain}
-        retraining={retraining}
-        user={user}
-        onLogout={logout}
-      />
+    <div className="relative flex min-h-screen flex-col">
+      <AmbientMesh3D dominantSentiment={dominantSentiment} />
 
-      <AnimatePresence mode="wait">
-        {activeTab === 'dashboard' ? (
-          <Dashboard
-            key="dashboard"
-            data={currentData}
-            onNotify={notify}
-            loading={loading}
-            statusText={statusText}
-            error={error}
-            onAnalyzeProduct={(url, maxItems) =>
-              executeAnalysis(
-                'Extracting product reviews and scoring polarity...',
-                () => analyzeProductUrl(url, maxItems),
-                'Product review analysis complete.'
-              )
-            }
-            onAnalyzeSocial={(query, platform, maxItems) =>
-              executeAnalysis(
-                `Analyzing ${platform} mentions for "${query}"...`,
-                () => analyzeSocialQuery(query, platform, maxItems),
-                `Social analysis complete for "${query}".`
-              )
-            }
-            onAnalyzeText={(title, texts) =>
-              executeAnalysis(
-                'Scoring text batch with VADER + TF-IDF...',
-                () => analyzeRawText(title, texts),
-                'Text batch analyzed and saved.'
-              )
-            }
-            onAnalyzeCsv={(file) =>
-              executeAnalysis(
-                `Parsing ${file.name} and classifying records...`,
-                () => analyzeCsvFile(file),
-                `CSV analysis complete for ${file.name}.`
-              )
-            }
-          />
-        ) : (
-          <History
-            key="history"
-            jobs={jobs}
-            loading={historyLoading}
-            error={historyError}
-            onRefresh={() => loadHistory(false)}
-            onOpenJob={handleOpenJob}
-            onExportCsv={handleExportCsv}
-            exportingId={exportingId}
-            onDeleteJob={handleDeleteJob}
-            onGoHome={() => setActiveTab('dashboard')}
-          />
-        )}
-      </AnimatePresence>
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <Navbar
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          apiOnline={apiOnline}
+          modelMetrics={modelMetrics}
+          activeJobId={currentData?.job_id}
+          activeJobLabel={currentData?.source_label}
+          onExportCsv={handleExportCsv}
+          exporting={exportingId === currentData?.job_id && exportingId !== null}
+          onRetrain={handleRetrain}
+          retraining={retraining}
+          user={user}
+          onLogout={logout}
+        />
 
-      <footer className="mt-6 border-t border-white/[0.08] py-5 text-center text-xs text-[#71717A]">
-        EchoSight · Hybrid VADER + TF-IDF Sentiment Analytics · FastAPI · SQLite3 · React
-      </footer>
+        <AnimatePresence mode="wait">
+          {activeTab === 'dashboard' ? (
+            <Dashboard
+              key="dashboard"
+              data={currentData}
+              onNotify={notify}
+              loading={loading}
+              statusText={statusText}
+              error={error}
+              onAnalyzeProduct={(url, maxItems) =>
+                executeAnalysis(
+                  'Scraping product reviews & scoring polarity...',
+                  () => analyzeProductUrl(url, maxItems),
+                  'Product review analysis complete.'
+                )
+              }
+              onAnalyzeSocial={(query, platform, maxItems) =>
+                executeAnalysis(
+                  `Scanning ${platform} mentions for "${query}"...`,
+                  () => analyzeSocialQuery(query, platform, maxItems),
+                  `Social analysis complete for "${query}".`
+                )
+              }
+              onAnalyzeText={(title, texts) =>
+                executeAnalysis(
+                  'Scoring text batch with VADER + TF-IDF...',
+                  () => analyzeRawText(title, texts),
+                  'Text batch analyzed and saved.'
+                )
+              }
+              onAnalyzeCsv={(file) =>
+                executeAnalysis(
+                  `Parsing ${file.name} & classifying records...`,
+                  () => analyzeCsvFile(file),
+                  `CSV analysis complete for ${file.name}.`
+                )
+              }
+            />
+          ) : (
+            <History
+              key="history"
+              jobs={jobs}
+              loading={historyLoading}
+              error={historyError}
+              onRefresh={() => loadHistory(false)}
+              onOpenJob={handleOpenJob}
+              onExportCsv={handleExportCsv}
+              exportingId={exportingId}
+              onDeleteJob={handleDeleteJob}
+              onGoHome={() => setActiveTab('dashboard')}
+            />
+          )}
+        </AnimatePresence>
+
+        <footer className="mt-6 border-t border-white/[0.07] py-5 text-center font-mono text-[11px] text-slate-400">
+          EchoSight · Three.js / R3F · FastAPI · NLTK VADER + TF-IDF · SQLite3 · Recharts
+        </footer>
+      </div>
     </div>
   );
 }
