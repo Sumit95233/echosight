@@ -36,15 +36,6 @@ const EQ_BARS = [
   { h: 46, color: '#F43F5E', delay: 0.46 },
 ];
 
-const TICKER_ITEMS = [
-  { label: 'iPhone 16 Pro', score: '+16.7', color: 'text-[#2DD4A0]' },
-  { label: '#AIJobs · Reddit', score: '+4.2', color: 'text-[#F5D799]' },
-  { label: 'Ensemble Accuracy', score: '88%', color: 'text-[#F5D799]' },
-  { label: 'Live Scraping', score: 'SSRF-Safe', color: 'text-[#2DD4A0]' },
-  { label: 'Negative Signals', score: 'Tracked', color: 'text-[#F43F5E]' },
-  { label: 'CSV Exports', score: 'Formula-Safe', color: 'text-[#FAF6F0]' },
-];
-
 export default function AuthPage({ apiOnline, modelMetrics }) {
   const { login, signup, demoLogin, authBusy } = useAuth();
   const { t } = useLanguage();
@@ -119,8 +110,6 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
     }
   };
 
-  const tickerContent = [...TICKER_ITEMS, ...TICKER_ITEMS];
-
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#0B0A09]">
       {/* Architectural top gold rail */}
@@ -151,19 +140,6 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
             <span className="hidden rounded border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#F5D799] sm:inline">
               Solaris
             </span>
-          </div>
-
-          {/* Smooth looping horizontal telemetry ticker */}
-          <div className="hidden max-w-md flex-1 overflow-hidden border-x border-[#E8B86D]/15 px-3 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)] lg:block xl:max-w-xl" aria-hidden="true">
-            <div className="ticker-track items-center gap-6 font-mono text-[10px]">
-              {tickerContent.map((item, i) => (
-                <span key={`${item.label}-${i}`} className="inline-flex shrink-0 items-center gap-2 text-[#A8A095]">
-                  <span>{item.label}</span>
-                  <span className={`font-semibold ${item.color}`}>{item.score}</span>
-                  <span className="text-[#E8B86D]/35">◆</span>
-                </span>
-              ))}
-            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 font-mono text-[10px]">
@@ -198,7 +174,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
               className="flex items-center gap-3"
             >
               <span className="h-px w-10 bg-gradient-to-r from-[#E8B86D] to-transparent" aria-hidden="true" />
-              <span className="solaris-eyebrow">Acoustic & Text Sentiment Architecture</span>
+              <span className="solaris-eyebrow">Real-Time Sentiment Intelligence</span>
             </motion.div>
 
             {/* Word-level masked clip reveal headline */}
@@ -210,7 +186,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                   animate={{ y: 0 }}
                   transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  Signal Clarity.
+                  Understand Every Voice.
                 </motion.span>
               </span>
               <span className="block overflow-hidden">
@@ -220,7 +196,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                   animate={{ y: 0 }}
                   transition={{ delay: 0.1, duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  Built In Gold.
+                  Act With Confidence.
                 </motion.span>
               </span>
             </h1>
