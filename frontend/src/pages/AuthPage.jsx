@@ -399,11 +399,17 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                         {activePreview.verdict}
                       </span>
                     </div>
-                    <MiniSparkline
-                      points={activePreview.points}
-                      color={activePreview.tone}
-                      gradId={`auth-spark-${activePreview.id}`}
-                    />
+                    <div className="pt-1">
+                      <MiniSparkline
+                        points={activePreview.points}
+                        color={activePreview.tone}
+                        gradId={`auth-spark-${activePreview.id}`}
+                      />
+                      <div className="mt-1 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.12em] text-[#8E867B]">
+                        <span>10-Day Trajectory</span>
+                        <span style={{ color: activePreview.tone }}>Live Index</span>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Proportional bars + Drivers */}
@@ -496,8 +502,9 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           {/* Mobile-only compact editorial headline */}
           <div className="mb-5 text-center lg:hidden">
             <span className="solaris-eyebrow">Real-Time Sentiment Intelligence</span>
-            <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-[#FAF6F0]">
-              Understand Every Voice.{' '}
+            <h1 className="mt-1.5 font-display text-[1.55rem] font-extrabold leading-[1.08] tracking-tight text-[#FAF6F0]">
+              Understand Every Voice.
+              <br />
               <span className="gold-gradient-text">Act With Confidence.</span>
             </h1>
           </div>
