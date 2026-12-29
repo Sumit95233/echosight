@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -135,6 +135,25 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
   const { t } = useLanguage();
   const [mode, setMode] = useState('login');
   const [previewId, setPreviewId] = useState('product');
+  const [previewPaused, setPreviewPaused] = useState(false);
+
+  // Auto-cycle Console Preview (iPhone 16 Pro -> #AIJobs -> CSV Batch) unless hovered/reduced motion.
+  useEffect(() => {
+    if (previewPaused) return undefined;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setPreviewId((current) => {
+        const idx = PREVIEW_SCENARIOS.findIndex((s) => s.id === current);
+        return PREVIEW_SCENARIOS[(idx + 1) % PREVIEW_SCENARIOS.length].id;
+      });
+    }, 3800);
+    return () => window.clearTimeout(timer);
+  }, [previewId, previewPaused]);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -319,10 +338,24 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.24, duration: 0.42 }}
+            onMouseEnter={() => setPreviewPaused(true)}
+            onMouseLeave={() => setPreviewPaused(false)}
+            onFocusCapture={() => setPreviewPaused(true)}
+            onBlurCapture={() => setPreviewPaused(false)}
             className="max-w-[560px] rounded-2xl border border-[#FAF6F0]/[0.09] border-t-[#F5D799]/25 bg-[#110F0D]/[0.82] p-4 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.92)] backdrop-blur-2xl"
           >
-            {/* Preview source switcher */}
-            <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-[#FAF6F0]/[0.07] pb-3">
+            {/* Preview source switcher with subtle auto-advance progress hairline */}
+            <div className="relative mb-3.5 flex items-center justify-between gap-3 border-b border-[#FAF6F0]/[0.07] pb-3">
+              {!previewPaused && (
+                <motion.span
+                  key={activePreview.id}
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 3.8, ease: 'linear' }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-[1.5px] origin-left bg-gradient-to-r from-[#C87D32]/50 via-[#F5D799]/80 to-[#2DD4A0]/70"
+                />
+              )}
               <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A095]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#E8B86D]" aria-hidden="true" />
                 <span>Console Preview</span>
