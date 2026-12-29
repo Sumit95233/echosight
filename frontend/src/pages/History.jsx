@@ -80,7 +80,7 @@ export default function History({ jobs, loading, error, onRefresh, onOpenJob, on
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A095]" aria-hidden="true" />
           <input type="search" aria-label={t.histSearch} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.histSearch} className="solaris-input h-9 w-full pl-9 pr-3 text-sm" />
         </div>
-        <div className="inline-flex rounded-full border border-white/[0.08] bg-[#0B0A09]/75 p-0.5">
+        <div className="inline-flex max-w-full flex-wrap rounded-full border border-white/[0.08] bg-[#0B0A09]/75 p-0.5">
           {TYPE_FILTERS.map(({ id, label }) => (
             <button
               key={id}
