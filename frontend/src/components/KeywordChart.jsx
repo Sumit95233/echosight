@@ -5,13 +5,13 @@ function DriverTooltip({ active, payload, color }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <div className="glass-tooltip p-2.5 text-xs">
-      <div className="font-mono font-semibold text-white">{row.keyword}</div>
-      <div className="mt-1 flex items-center justify-between gap-4 text-slate-300">
-        <span>Times used</span>
-        <span className="font-mono font-bold tabular-nums" style={{ color }}>{row.count}</span>
+    <div className="saas-tooltip p-2.5 text-xs">
+      <div className="font-medium text-[#FAFAFA]">{row.keyword}</div>
+      <div className="mt-1 flex items-center justify-between gap-4 text-[#A1A1AA]">
+        <span>Mentions</span>
+        <span className="font-medium tabular-nums" style={{ color }}>{row.count}</span>
       </div>
-      <div className="mt-1 text-[10px] text-slate-400">Click to filter reviews</div>
+      <div className="mt-0.5 text-[11px] text-[#71717A]">Click to filter table</div>
     </div>
   );
 }
@@ -19,28 +19,28 @@ function DriverTooltip({ active, payload, color }) {
 function DriverPanel({ title, subtitle, data, color, activeKeyword, onKeywordClick }) {
   const safeData = Array.isArray(data) ? data.slice(0, 10) : [];
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4 backdrop-blur-md">
+    <div className="rounded-lg border border-white/[0.08] bg-[#09090B] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-white">{title}</h3>
-          <p className="mt-0.5 text-[11px] text-slate-400">{subtitle}</p>
+          <h3 className="text-sm font-medium text-[#FAFAFA]">{title}</h3>
+          <p className="mt-0.5 text-xs text-[#A1A1AA]">{subtitle}</p>
         </div>
-        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color, boxShadow: `0 0 12px ${color}` }} />
+        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
       </div>
       {safeData.length === 0 ? (
-        <div className="flex h-[200px] items-center justify-center text-xs text-slate-400">Not enough reviews yet.</div>
+        <div className="flex h-[200px] items-center justify-center text-xs text-[#A1A1AA]">Insufficient data.</div>
       ) : (
         <div style={{ height: Math.max(210, safeData.length * 30) }}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={safeData} layout="vertical" margin={{ top: 2, right: 18, left: 10, bottom: 2 }}>
+            <BarChart data={safeData} layout="vertical" margin={{ top: 2, right: 16, left: 10, bottom: 2 }}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(255,255,255,0.06)" />
-              <XAxis type="number" allowDecimals={false} tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: 'rgba(255,255,255,0.12)' }} tickLine={false} />
-              <YAxis type="category" dataKey="keyword" width={104} tick={{ fill: '#e2e8f0', fontSize: 12 }} axisLine={false} tickLine={false} />
+              <XAxis type="number" allowDecimals={false} tick={{ fill: '#A1A1AA', fontSize: 11 }} axisLine={{ stroke: 'rgba(255,255,255,0.08)' }} tickLine={false} />
+              <YAxis type="category" dataKey="keyword" width={104} tick={{ fill: '#FAFAFA', fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={<DriverTooltip color={color} />} />
-              <Bar dataKey="count" radius={[0, 8, 8, 0]} barSize={16} className="cursor-pointer" onClick={(entry) => { if (entry?.keyword && onKeywordClick) onKeywordClick(entry.keyword); }}>
+              <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={14} className="cursor-pointer" onClick={(entry) => { if (entry?.keyword && onKeywordClick) onKeywordClick(entry.keyword); }}>
                 {safeData.map((entry) => {
                   const isActive = activeKeyword && activeKeyword.toLowerCase() === entry.keyword.toLowerCase();
-                  return <Cell key={entry.keyword} fill={isActive ? '#c4b5fd' : color} fillOpacity={activeKeyword ? (isActive ? 1 : 0.34) : 0.88} />;
+                  return <Cell key={entry.keyword} fill={isActive ? '#FAFAFA' : color} fillOpacity={activeKeyword ? (isActive ? 1 : 0.3) : 0.9} />;
                 })}
               </Bar>
             </BarChart>
@@ -65,22 +65,22 @@ export default function KeywordChart({ positiveKeywords, negativeKeywords, sourc
   const negList = (negativeKeywords || []).filter((k) => !excluded.has(String(k.keyword).toLowerCase()));
 
   return (
-    <section className="glass-panel p-5 sm:p-6">
+    <section className="saas-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="eyebrow-soft mb-1 text-[#c4b5fd]">{t.kwTag}</div>
-          <h2 className="text-lg font-bold tracking-[-0.02em] text-white">{t.kwTitle}</h2>
-          <p className="text-xs text-slate-400">{t.kwSub}</p>
+          <div className="saas-label mb-1">{t.kwTag}</div>
+          <h2 className="text-base font-semibold tracking-tight text-[#FAFAFA]">{t.kwTitle}</h2>
+          <p className="text-xs text-[#A1A1AA]">{t.kwSub}</p>
         </div>
         {activeKeyword && (
-          <button type="button" onClick={() => onKeywordClick?.('')} className="rounded-full border border-[#c4b5fd]/45 bg-[#a78bfa]/18 px-3.5 py-1 text-xs font-semibold text-[#ede9fe] transition hover:bg-[#a78bfa]/28">
-            {activeKeyword} ×
+          <button type="button" onClick={() => onKeywordClick?.('')} className="btn-secondary h-7 px-3 text-xs">
+            Filter: {activeKeyword} ×
           </button>
         )}
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <DriverPanel title={t.posDrivers} subtitle={t.posDriversSub} data={posList.length ? posList : positiveKeywords} color="#34d399" activeKeyword={activeKeyword} onKeywordClick={onKeywordClick} />
-        <DriverPanel title={t.negDrivers} subtitle={t.negDriversSub} data={negList.length ? negList : negativeKeywords} color="#fb7185" activeKeyword={activeKeyword} onKeywordClick={onKeywordClick} />
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <DriverPanel title={t.posDrivers} subtitle={t.posDriversSub} data={posList.length ? posList : positiveKeywords} color="#10B981" activeKeyword={activeKeyword} onKeywordClick={onKeywordClick} />
+        <DriverPanel title={t.negDrivers} subtitle={t.negDriversSub} data={negList.length ? negList : negativeKeywords} color="#F43F5E" activeKeyword={activeKeyword} onKeywordClick={onKeywordClick} />
       </div>
     </section>
   );
