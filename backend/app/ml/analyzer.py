@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import joblib
@@ -82,21 +83,32 @@ class SentimentAnalyzer:
     def is_ready(self) -> bool:
         return self.vectorizer is not None and self.classifier is not None
 
+    @staticmethod
+    def _resolve_artifact_paths() -> tuple[Path, Path]:
+        w_vec = settings.writable_model_directory / "tfidf_vectorizer.pkl"
+        w_clf = settings.writable_model_directory / "sentiment_classifier.pkl"
+        if w_vec.exists() and w_clf.exists():
+            return w_vec, w_clf
+        return settings.vectorizer_path, settings.classifier_path
+
     def ensure_loaded(self) -> None:
         """Load joblib model artifacts, auto-training if they do not exist yet."""
-        if not settings.vectorizer_path.exists() or not settings.classifier_path.exists():
+        vec_path, clf_path = self._resolve_artifact_paths()
+        if not vec_path.exists() or not clf_path.exists():
             from app.ml.train import train_and_save_model
 
             train_and_save_model()
-        self.vectorizer = joblib.load(settings.vectorizer_path)
-        self.classifier = joblib.load(settings.classifier_path)
+            vec_path, clf_path = self._resolve_artifact_paths()
+        self.vectorizer = joblib.load(vec_path)
+        self.classifier = joblib.load(clf_path)
         if self.vader is None:
             self.vader = self._init_vader()
 
     def reload(self) -> None:
         """Reload model artifacts from disk after retraining."""
-        self.vectorizer = joblib.load(settings.vectorizer_path)
-        self.classifier = joblib.load(settings.classifier_path)
+        vec_path, clf_path = self._resolve_artifact_paths()
+        self.vectorizer = joblib.load(vec_path)
+        self.classifier = joblib.load(clf_path)
         if self.vader is None:
             self.vader = self._init_vader()
 
