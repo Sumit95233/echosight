@@ -18,7 +18,7 @@ from app.ml import get_analyzer
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Initialize SQLite schema, preload ML models, and seed the demo account."""
+    """Initialize DB schema (Postgres/SQLite), preload ML models, and seed demo account."""
     init_db()
     get_analyzer().ensure_loaded()
     demo_user = ensure_demo_user()
@@ -31,7 +31,7 @@ app = FastAPI(
     version="2.0.0",
     description=(
         "Authenticated full-stack sentiment analysis API combining NLTK VADER, "
-        "scikit-learn TF-IDF + Logistic Regression, scraping, and SQLite sessions."
+        "scikit-learn TF-IDF + Logistic Regression, scraping, and PostgreSQL/SQLite sessions."
     ),
     lifespan=lifespan,
 )

@@ -117,13 +117,21 @@ def signup(payload: SignupRequest) -> AuthResponse:
             detail="An account with this email already exists. Please log in instead.",
         )
 
-    user = create_user(
-        user_id=str(uuid.uuid4()),
-        full_name=payload.full_name,
-        email=payload.email,
-        password_hash=hash_password(payload.password),
-        role="user",
-    )
+    try:
+        user = create_user(
+            user_id=str(uuid.uuid4()),
+            full_name=payload.full_name,
+            email=payload.email,
+            password_hash=hash_password(payload.password),
+            role="user",
+        )
+    except Exception as exc:
+        if exc.__class__.__name__ in {"IntegrityError", "UniqueViolation"}:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists. Please log in instead.",
+            ) from exc
+        raise
     user["last_login_at"] = update_user_last_login(user["id"])
     token, expires_at = create_user_session_token(user)
     return AuthResponse(

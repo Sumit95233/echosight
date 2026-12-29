@@ -19,6 +19,7 @@ from app.database import (
     delete_job,
     get_all_jobs,
     get_job_by_id,
+    ping_db,
     save_analysis_job,
 )
 from app.ml import get_analyzer, reconstruct_dashboard_from_job
@@ -125,14 +126,18 @@ def _persist_and_build_response(
 
 
 @router.get("/health")
-def health_check() -> dict[str, Any]:
-    """Public endpoint checking API liveness and ML model readiness."""
+def health_check(check_db: bool = Query(default=False)) -> dict[str, Any]:
+    """Public endpoint checking API liveness, ML readiness, and active DB engine."""
     analyzer = get_analyzer()
-    return {
+    payload: dict[str, Any] = {
         "status": "ok",
         "app": "EchoSight",
         "model_ready": bool(analyzer.is_ready),
+        "database": settings.db_backend,
     }
+    if check_db:
+        payload["db_ok"] = ping_db()
+    return payload
 
 
 @router.get("/model/metrics", response_model=ModelMetricsSchema)
