@@ -3,9 +3,9 @@ import { useRef, useState } from 'react';
 export default function TiltCard({
   children,
   className = '',
-  maxTilt = 6,
-  glowColor = 'rgba(6, 182, 212, 0.55)',
-  innerSheen = 'rgba(6, 182, 212, 0.10)',
+  maxTilt = 5,
+  glowColor = 'rgba(232, 184, 109, 0.6)',
+  innerSheen = 'rgba(232, 184, 109, 0.08)',
 }) {
   const ref = useRef(null);
   const [transform, setTransform] = useState(
@@ -48,9 +48,8 @@ export default function TiltCard({
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       style={{ transform, transition, transformStyle: 'preserve-3d' }}
-      className={`cyber-glass relative overflow-hidden ${className}`}
+      className={`solaris-glass relative overflow-hidden ${className}`}
     >
-      {/* Dynamic cursor-tracking spotlight 1px border ring */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-200"
@@ -63,7 +62,6 @@ export default function TiltCard({
           maskComposite: 'exclude',
         }}
       />
-      {/* Soft inner spotlight sheen */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-200"
