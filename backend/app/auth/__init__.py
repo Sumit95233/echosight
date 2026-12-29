@@ -1,5 +1,6 @@
 """Authentication and security exports for EchoSight."""
 
+from .mailer import send_password_reset_email
 from .security import (
     create_user_session_token,
     ensure_demo_user,
@@ -17,5 +18,6 @@ __all__ = [
     "get_current_user",
     "hash_password",
     "sanitize_user",
+    "send_password_reset_email",
     "verify_password",
 ]
