@@ -226,7 +226,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
               {EQ_BARS.map((bar, idx) => (
                 <span
                   key={idx}
-                  className="eq-bar flex-1 rounded-full"
+                  className="flex-1 rounded-full"
                   style={{
                     height: `${bar.h}%`,
                     backgroundColor: bar.color,
@@ -257,7 +257,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto w-full max-w-[430px] lg:col-span-5"
         >
-          <div className="gold-beam-frame shadow-[0_36px_90px_-24px_rgba(0,0,0,0.95)]">
+          <div className="rounded-[1.2rem] border border-[#E8B86D]/25 bg-[#120F0C] shadow-[0_28px_72px_-24px_rgba(0,0,0,0.92)]">
             <div className="relative z-10 rounded-[1.14rem] bg-gradient-to-b from-[#15120F]/95 to-[#0D0B09]/[0.97] p-6 backdrop-blur-2xl sm:p-7">
               <div className="mb-4">
                 <div className="solaris-eyebrow mb-1">
