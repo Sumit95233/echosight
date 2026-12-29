@@ -198,7 +198,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
   }, [mode, emailStatus]);
 
   const accuracyPct =
-    modelMetrics?.accuracy != null ? `${Math.round(modelMetrics.accuracy * 100)}%` : '88%';
+    modelMetrics?.accuracy != null ? `${Math.round(modelMetrics.accuracy * 100)}%` : '90%';
 
   const activePreview =
     PREVIEW_SCENARIOS.find((s) => s.id === previewId) || PREVIEW_SCENARIOS[0];
@@ -359,7 +359,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           <span className="h-1 w-1 rounded-full bg-[#E8B86D]/45" aria-hidden="true" />
           <span>Up to 200 items / scan</span>
           <span className="h-1 w-1 rounded-full bg-[#E8B86D]/45" aria-hidden="true" />
-          <span>SQLite Archive</span>
+          <span>Cloud Archive</span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 font-mono text-[10px]">
