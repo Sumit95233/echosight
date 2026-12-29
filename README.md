@@ -2,11 +2,11 @@
 
 > **Live App:** https://echosight-blue.vercel.app &nbsp;|&nbsp; **API Docs:** https://echosight-blue.vercel.app/docs
 
-**EchoSight** is a fast, full-stack sentiment intelligence and **customer decision-assistant** web application that collects product reviews, social media threads, raw text, or CSV datasets — scores emotional tone using a **vectorized Hybrid ML engine (55% scikit-learn TF-IDF + Logistic Regression & 45% NLTK VADER)** — and turns raw feedback into an honest **Should You Buy This? Verdict** complete with **Buy/Signal Score (0–100)**, **Advantages (Pros)**, **Disadvantages (Cons)** with real evidence quotes, **Best For / Skip If** guidance, **Before You Decide** tips, interactive Recharts analytics, and a secure SQLite3 archive.
+**EchoSight** is a fast, full-stack sentiment intelligence and **customer decision-assistant** web application that collects product reviews, social media threads, raw text, or CSV datasets — scores emotional tone using a **vectorized Hybrid ML engine (62% scikit-learn TF-IDF + Logistic Regression & 38% NLTK VADER)** — and turns raw feedback into an honest **Should You Buy This? Verdict** complete with **Buy/Signal Score (0–100)**, **Advantages (Pros)**, **Disadvantages (Cons)** with real evidence quotes, **Best For / Skip If** guidance, **Before You Decide** tips, interactive Recharts analytics, and a secure SQLite3 archive.
 
 ![React](https://img.shields.io/badge/React-18.3-FAF6F0?style=flat-square&logo=react&logoColor=0B0A09)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-E8B86D?style=flat-square&logo=fastapi&logoColor=0B0A09)
-![scikit-learn](https://img.shields.io/badge/Hybrid_ML-87.5%25_Acc-2DD4A0?style=flat-square&logo=scikitlearn&logoColor=0B0A09)
+![scikit-learn](https://img.shields.io/badge/Hybrid_ML-90.0%25_Acc-2DD4A0?style=flat-square&logo=scikitlearn&logoColor=0B0A09)
 ![SQLite](https://img.shields.io/badge/SQLite3-WAL_Mode-C88A3E?style=flat-square&logo=sqlite&logoColor=FAF6F0)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-3.4-F5D799?style=flat-square&logo=tailwindcss&logoColor=0B0A09)
 
@@ -15,7 +15,7 @@
 ## Visual Tour
 
 ### 1. Flagship Login & Interactive Console Preview
-Velvet obsidian & champagne-gold **Solaris Noir** split layout with a whisper-soft GLSL contour wave (lazy-loaded), live status indicator (`Live`), interactive 3-scenario preview (`iPhone 16 Pro`, `#AIJobs`, `CSV Batch`), and one-click sandbox access without exposing credentials on screen.
+Velvet obsidian & champagne-gold **Solaris Noir** split layout with a whisper-soft GLSL contour wave (lazy-loaded), live status indicator (`Live`), auto-cycling 3-scenario preview (`iPhone 16 Pro` → `#AIJobs` → `CSV Batch`, pauses on hover), and one-click sandbox access without exposing credentials on screen.
 
 ![EchoSight Login Desktop](docs/screenshots/01-login-desktop.png)
 
@@ -77,8 +77,8 @@ flowchart LR
 
     subgraph MLENGINE["Vectorized Hybrid ML Engine"]
         M1["NLTK Clean + Lemmatize (negation-safe)"]
-        M2["TF-IDF (1-2 grams) + Logistic Regression (55%)"]
-        M3["NLTK VADER Compound Polarity (45%)"]
+        M2["TF-IDF (1-2 grams) + Logistic Regression (62%)"]
+        M3["NLTK VADER Compound Polarity (38%)"]
         M4["6-Tag Emotion + Keyword Extraction"]
         M1 --> M2
         M1 --> M3
@@ -99,7 +99,7 @@ flowchart LR
    - **Social Queries** query Reddit's public JSON search with `limit=100` cursor pagination (`after` token, up to 3 pages), preserving partial real posts if rate-limited.
    - Live scrapes are **never padded with fake fallback data**. If fewer items exist than requested (e.g., `requested=120`, `found=58`), the API returns `requested_items` + a clear `notice`, surfaced inside the summary card, KPI card, and toast.
    - When sites block headless requests and fallback is enabled, domain-aware templates (electronics vs. home appliances) generate up to `200` varied items across `14 / 21 / 30`-day trend windows.
-3. **Score in One Vectorized Pass:** `SentimentAnalyzer.analyze_batch` runs a single `vectorizer.transform(corpus)` + `classifier.predict_proba(matrix)` call blended `55/45` with VADER compound scores, tagging one of 6 emotions and extracting top keywords.
+3. **Score in One Vectorized Pass:** `SentimentAnalyzer.analyze_batch` runs a single `vectorizer.transform(corpus)` + `classifier.predict_proba(matrix)` call blended `62/38` with VADER compound scores, tagging one of 6 emotions and extracting top keywords.
 4. **Advise the Customer:** `build_recommendation` evaluates polarity shares, net sentiment score, average star ratings, and mined aspect themes (`Battery & Charging`, `Build & Design`, `Performance & Speed`, `Value & Pricing`, `Durability & QC`, `Customer Support`, `Delivery & Packaging`, `Connectivity`, `Display/Audio/Camera`, `Setup & Ease of Use`) to return a clear verdict, `0–100` score, deduplicated customer evidence quotes, `Best For`, `Skip If`, and actionable buyer tips.
 5. **Persist & Export:** Jobs save atomically in SQLite3 (WAL mode) scoped to `user_id`, and exports stream formula-injection-neutralized CSV files through authenticated Blob downloads (JWT never appears in URLs).
 
@@ -126,10 +126,10 @@ Saved evaluation metrics in [`backend/saved_models/model_metrics.json`](backend/
 
 | Metric | Value |
 | :--- | :--- |
-| **Architecture** | `Hybrid NLTK VADER (45%) + TF-IDF (1–2 grams) LogisticRegression (55%)` |
-| **Training Dataset** | `320` balanced e-commerce & social samples (`backend/data/sample_dataset.csv`) |
-| **Hold-Out Accuracy** | **`87.50%`** *(displayed as `ML 88%` in UI)* |
-| **Macro F1 Score** | **`87.65%`** |
+| **Architecture** | `Hybrid NLTK VADER (38%) + TF-IDF (1–2 grams) LogisticRegression (62%)` |
+| **Training Dataset** | `350` balanced e-commerce & social samples (`backend/data/sample_dataset.csv`) |
+| **Hold-Out Accuracy** | **`90.00%`** *(displayed as `ML 90%` in UI)* |
+| **Macro F1 Score** | **`90.14%`** |
 | **Classes** | `Negative`, `Neutral`, `Positive` |
 
 ---
@@ -240,7 +240,7 @@ echosight/
 │   │   │   └── social_scraper.py     # Cursor-paginated Reddit JSON + topic fallback
 │   │   ├── config.py                 # Typed runtime settings (MAX_SCRAPE_ITEMS=200, MAX_CSV_ROWS=1000)
 │   │   └── main.py                   # FastAPI lifespan bootstrap & CORS
-│   ├── data/sample_dataset.csv       # 320-row balanced sentiment training corpus
+│   ├── data/sample_dataset.csv       # 350-row balanced sentiment training corpus
 │   ├── saved_models/                 # Serialized TF-IDF vectorizer, classifier & metrics JSON
 │   └── requirements.txt
 ├── frontend/
