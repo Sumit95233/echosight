@@ -186,7 +186,7 @@ export default function ScrapeInput({
     <section className="solaris-glass overflow-hidden p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <span className="solaris-eyebrow">{t.inputHeader}</span>
-        <div role="tablist" aria-label="Ingestion source tabs" className="flex flex-wrap gap-1 rounded-full border border-white/[0.08] bg-[#090807]/85 p-1">
+        <div role="tablist" aria-label="Ingestion source tabs" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-white/[0.08] bg-[#090807]/85 p-1 sm:flex sm:w-auto sm:flex-wrap sm:rounded-full">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = mode === id;
             return (
@@ -196,7 +196,7 @@ export default function ScrapeInput({
                 role="tab"
                 aria-selected={active}
                 onClick={() => { setMode(id); setError(''); }}
-                className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:rounded-full sm:px-3.5 ${
                   active ? 'text-[#0B0A09]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
                 }`}
               >
@@ -204,7 +204,7 @@ export default function ScrapeInput({
                   <motion.span
                     layoutId="solaris-scrape-tab"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 -z-10 rounded-full bg-gradient-to-r from-[#F5D799] via-[#E8B86D] to-[#C88A3E] shadow-[0_0_16px_-2px_rgba(232,184,109,0.65)]"
+                    className="absolute inset-0 -z-10 rounded-lg bg-gradient-to-r from-[#F5D799] via-[#E8B86D] to-[#C88A3E] shadow-[0_0_16px_-2px_rgba(232,184,109,0.65)] sm:rounded-full"
                   />
                 )}
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -221,7 +221,7 @@ export default function ScrapeInput({
             <input type="text" aria-label="Product URL" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="solaris-input min-h-[42px] w-full flex-1 shrink-0 px-3.5 py-2 text-sm" />
             <div className="flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3 text-xs text-[#A8A095]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
-              <input type="range" aria-label="Maximum reviews" min={10} max={200} step={10} value={Math.min(200, Math.max(10, itemCount))} onChange={(e) => updateLimit(e.target.value)} disabled={loading} className="w-24 accent-[#E8B86D] sm:w-28" />
+              <input type="range" aria-label="Maximum reviews" min={10} max={200} step={10} value={Math.min(200, Math.max(10, itemCount))} onChange={(e) => updateLimit(e.target.value)} disabled={loading} className="min-w-0 flex-1 accent-[#E8B86D] sm:w-28 sm:flex-none" />
               <input
                 type="number"
                 aria-label="Review limit value"
@@ -251,7 +251,7 @@ export default function ScrapeInput({
             </select>
             <div className="flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.1] bg-[#090807]/[0.82] px-3 text-xs text-[#A8A095]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
-              <input type="range" aria-label="Maximum posts" min={10} max={200} step={10} value={Math.min(200, Math.max(10, itemCount))} onChange={(e) => updateLimit(e.target.value)} disabled={loading} className="w-24 accent-[#E8B86D] sm:w-28" />
+              <input type="range" aria-label="Maximum posts" min={10} max={200} step={10} value={Math.min(200, Math.max(10, itemCount))} onChange={(e) => updateLimit(e.target.value)} disabled={loading} className="min-w-0 flex-1 accent-[#E8B86D] sm:w-28 sm:flex-none" />
               <input
                 type="number"
                 aria-label="Post limit value"
