@@ -176,7 +176,7 @@ export default function History({ jobs, loading, error, onRefresh, onOpenJob, on
                           <button type="button" onClick={() => setConfirmId(null)} className="btn-titanium h-8 px-2.5 text-xs">{t.cancelBtn}</button>
                         </div>
                       ) : (
-                        <button type="button" onClick={() => setConfirmId(job.id)} aria-label={`Delete job ${job.id}`} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#A8A095] transition hover:bg-[#F43F5E]/15 hover:text-[#F43F5E]">
+                        <button type="button" onClick={() => setConfirmId(job.id)} aria-label={`Delete ${formatSourceLabel(job.source_label)}`} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#A8A095] transition hover:bg-[#F43F5E]/15 hover:text-[#F43F5E]">
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       )}
