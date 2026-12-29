@@ -50,7 +50,7 @@ def train_and_save_model(
     ensure_nltk_resources()
 
     csv_path = data_path or settings.data_file
-    out_dir = model_dir or settings.model_directory
+    out_dir = model_dir or settings.writable_model_directory
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if not csv_path.exists():
@@ -130,7 +130,10 @@ def train_and_save_model(
 
 
 def load_model_metrics() -> dict[str, Any]:
-    """Read persisted model_metrics.json or return safe defaults."""
+    """Read persisted model_metrics.json (preferring writable /tmp copy on Vercel)."""
+    writable_metrics = settings.writable_model_directory / "model_metrics.json"
+    if writable_metrics.exists():
+        return json.loads(writable_metrics.read_text(encoding="utf-8"))
     if settings.metrics_path.exists():
         return json.loads(settings.metrics_path.read_text(encoding="utf-8"))
     return {
