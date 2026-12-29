@@ -3,252 +3,216 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import WebGLErrorBoundary, { useWebGLSupport } from './WebGLErrorBoundary';
 
-const PARTICLE_COUNT = 900;
+const VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform vec2 uPointer;
+  uniform float uAmp;
+  varying float vElevation;
+  varying vec2 vUv;
 
-function GoldenAstrolabe({
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+
+    // Multi-layered flowing acoustic silk ridges (EchoSight soundwave topography)
+    float wave1 = sin(pos.x * 0.72 + uTime * 0.85) * cos(pos.y * 0.65 - uTime * 0.45);
+    float wave2 = sin(pos.x * 1.48 - pos.y * 1.15 + uTime * 1.25) * 0.38;
+    float wave3 = cos((pos.x * pos.x * 0.04 + pos.y * pos.y * 0.06) - uTime * 0.95) * 0.42;
+
+    // Subtle pointer-reactive crest ripple
+    vec2 ptrPos = uPointer * vec2(4.2, 2.2);
+    float dist = length(pos.xy - ptrPos);
+    float ripple = sin(dist * 2.6 - uTime * 2.8) * exp(-dist * 0.42) * 0.52;
+
+    float elev = (wave1 * 0.65 + wave2 + wave3 + ripple) * uAmp;
+    pos.z += elev;
+    vElevation = elev;
+
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform float uPosRatio;
+  uniform float uNegRatio;
+  varying float vElevation;
+  varying vec2 vUv;
+
+  void main() {
+    // Normalize height to 0..1
+    float h = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
+
+    vec3 obsidian = vec3(0.045, 0.038, 0.032);
+    vec3 bronze = vec3(0.55, 0.33, 0.14);
+    vec3 gold = vec3(0.92, 0.74, 0.44);
+    vec3 champagne = vec3(0.98, 0.89, 0.68);
+    vec3 emerald = vec3(0.18, 0.83, 0.63);
+    vec3 crimson = vec3(0.95, 0.25, 0.37);
+
+    // Subtle horizontal sentiment glint driven by real dataset ratio
+    float posBand = smoothstep(0.55, 0.92, vUv.x) * uPosRatio;
+    float negBand = smoothstep(0.45, 0.08, vUv.x) * uNegRatio;
+
+    vec3 base = mix(obsidian, bronze, smoothstep(0.18, 0.56, h));
+    base = mix(base, gold, smoothstep(0.52, 0.82, h));
+    base = mix(base, champagne, smoothstep(0.78, 0.98, h) * 0.72);
+
+    // Crest tinting with emerald (positive) and crimson (negative)
+    base = mix(base, emerald, posBand * smoothstep(0.52, 0.9, h) * 0.58);
+    base = mix(base, crimson, negBand * smoothstep(0.52, 0.9, h) * 0.55);
+
+    // Delicate topographic contour lines
+    float contour = abs(fract(h * 11.0 - uTime * 0.06) - 0.5);
+    float line = 1.0 - smoothstep(0.025, 0.065, contour);
+    vec3 lineColor = mix(gold, champagne, h);
+    base += lineColor * line * (0.28 + h * 0.35);
+
+    // Smooth radial edge fade so terrain melts seamlessly into #0B0A09
+    vec2 edge = abs(vUv - 0.5) * 2.0;
+    float fadeX = 1.0 - smoothstep(0.45, 1.0, edge.x);
+    float fadeY = 1.0 - smoothstep(0.42, 1.0, edge.y);
+    float alpha = fadeX * fadeY * (0.35 + h * 0.62);
+
+    gl_FragColor = vec4(base, alpha);
+  }
+`;
+
+const WIRE_FRAG = /* glsl */ `
+  uniform float uPosRatio;
+  uniform float uNegRatio;
+  varying float vElevation;
+  varying vec2 vUv;
+
+  void main() {
+    float h = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
+    vec3 gold = vec3(0.95, 0.84, 0.58);
+    vec3 emerald = vec3(0.18, 0.83, 0.63);
+    vec3 crimson = vec3(0.95, 0.25, 0.37);
+
+    vec3 col = mix(gold, emerald, smoothstep(0.62, 0.95, vUv.x) * uPosRatio * 0.65);
+    col = mix(col, crimson, smoothstep(0.38, 0.05, vUv.x) * uNegRatio * 0.65);
+
+    vec2 edge = abs(vUv - 0.5) * 2.0;
+    float fade = (1.0 - smoothstep(0.35, 0.98, edge.x)) * (1.0 - smoothstep(0.3, 0.98, edge.y));
+    gl_FragColor = vec4(col, fade * (0.14 + h * 0.34));
+  }
+`;
+
+function LiquidGoldRibbon({
   positiveRatio = 0.56,
   neutralRatio = 0.24,
   negativeRatio = 0.2,
   compact = false,
   reducedMotion = false,
 }) {
-  const rootRef = useRef(null);
-  const instancedRef = useRef(null);
-  const ringRefs = useRef([]);
-  const pulseRefs = useRef([]);
+  const groupRef = useRef(null);
+  const total = Math.max(0.001, positiveRatio + neutralRatio + negativeRatio);
+  const posR = positiveRatio / total;
+  const negR = negativeRatio / total;
 
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-
-  // Sweeping Saturn-band galaxy disc + sparse outer celestial halo (900 instanced nodes)
-  const particleMeta = useMemo(() => {
-    const arr = new Array(PARTICLE_COUNT);
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < PARTICLE_COUNT; i += 1) {
-      const rand = ((Math.sin(i * 19.317 + 4.1) * 43758.5453) % 1 + 1) % 1;
-      const rand2 = ((Math.sin(i * 73.13 + 1.7) * 29713.1234) % 1 + 1) % 1;
-      const isBand = i < 620;
-
-      if (isBand) {
-        const theta = (i / 620) * Math.PI * 10 + rand * 0.6;
-        const radius = 1.62 + rand * 1.48;
-        const thickness = (rand2 - 0.5) * 0.34;
-        // Tilt the galactic band slightly
-        const tilt = 0.36;
-        const x = Math.cos(theta) * radius;
-        const z = Math.sin(theta) * radius;
-        arr[i] = {
-          bx: x,
-          by: thickness * Math.cos(tilt) - z * Math.sin(tilt),
-          bz: thickness * Math.sin(tilt) + z * Math.cos(tilt),
-          phase: rand * Math.PI * 2,
-          speed: 0.45 + rand2 * 0.75,
-          size: 0.016 + rand2 * 0.024,
-          bucket: (i * 23) % 100,
-        };
-      } else {
-        const k = i - 620;
-        const count = PARTICLE_COUNT - 620;
-        const y = 1 - (k / Math.max(1, count - 1)) * 2;
-        const rAtY = Math.sqrt(Math.max(0, 1 - y * y));
-        const theta = goldenAngle * k;
-        const radius = 2.0 + rand * 0.8;
-        arr[i] = {
-          bx: Math.cos(theta) * rAtY * radius,
-          by: y * radius,
-          bz: Math.sin(theta) * rAtY * radius,
-          phase: rand2 * Math.PI * 2,
-          speed: 0.3 + rand * 0.5,
-          size: 0.012 + rand * 0.018,
-          bucket: (i * 31) % 100,
-        };
-      }
-    }
-    return arr;
-  }, []);
-
-  useEffect(() => {
-    const mesh = instancedRef.current;
-    if (!mesh) return;
-    const total = Math.max(0.001, positiveRatio + neutralRatio + negativeRatio);
-    const posCut = (positiveRatio / total) * 100;
-    const neuCut = posCut + (neutralRatio / total) * 100;
-
-    const cPos = new THREE.Color('#2DD4A0'); // Emerald-Sage
-    const cNeu = new THREE.Color('#F5D799'); // Champagne Gold
-    const cNeg = new THREE.Color('#F43F5E'); // Velvet Crimson
-
-    for (let i = 0; i < PARTICLE_COUNT; i += 1) {
-      const b = particleMeta[i].bucket;
-      if (b < posCut) mesh.setColorAt(i, cPos);
-      else if (b < neuCut) mesh.setColorAt(i, cNeu);
-      else mesh.setColorAt(i, cNeg);
-    }
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [particleMeta, positiveRatio, neutralRatio, negativeRatio]);
-
-  useEffect(() => {
-    const mesh = instancedRef.current;
-    if (!mesh) return;
-    for (let i = 0; i < PARTICLE_COUNT; i += 1) {
-      const p = particleMeta[i];
-      dummy.position.set(p.bx, p.by, p.bz);
-      dummy.scale.setScalar(p.size);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  }, [dummy, particleMeta]);
-
-  // 4 brushed metallic astrolabe gyroscope rings (luxury watch tourbillon aesthetic)
-  const rings = useMemo(
-    () => [
-      { radius: 1.48, tube: 0.024, color: '#F5D799', rx: 1.15, ry: 0.25, speed: 0.42 },
-      { radius: 1.76, tube: 0.018, color: '#D9A05B', rx: 0.48, ry: -0.78, speed: -0.32 },
-      { radius: 2.08, tube: 0.014, color: '#C87D32', rx: 1.52, ry: 0.92, speed: 0.24 },
-      { radius: 2.4, tube: 0.01, color: '#2DD4A0', rx: 0.86, ry: -1.18, speed: -0.18 },
-    ],
-    []
+  const uniformsMain = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uAmp: { value: compact ? 0.56 : 0.72 },
+      uPosRatio: { value: posR },
+      uNegRatio: { value: negR },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [compact]
   );
+
+  const uniformsWire = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uAmp: { value: compact ? 0.58 : 0.74 },
+      uPosRatio: { value: posR },
+      uNegRatio: { value: negR },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [compact]
+  );
+
+  const matMain = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: FRAGMENT_SHADER,
+        uniforms: uniformsMain,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    [uniformsMain]
+  );
+
+  const matWire = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: WIRE_FRAG,
+        uniforms: uniformsWire,
+        transparent: true,
+        wireframe: true,
+        depthWrite: false,
+      }),
+    [uniformsWire]
+  );
+
+  useEffect(() => {
+    return () => {
+      matMain.dispose();
+      matWire.dispose();
+    };
+  }, [matMain, matWire]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = state.clock.getElapsedTime();
-
-    if (rootRef.current) {
-      const targetY = reducedMotion ? 0 : state.pointer.x * 0.45;
-      const targetX = reducedMotion ? 0 : -state.pointer.y * 0.28;
-      rootRef.current.rotation.y = THREE.MathUtils.lerp(
-        rootRef.current.rotation.y,
-        targetY + (reducedMotion ? 0 : t * 0.12),
-        dt * 3.4
-      );
-      rootRef.current.rotation.x = THREE.MathUtils.lerp(
-        rootRef.current.rotation.x,
-        targetX + (reducedMotion ? 0 : Math.sin(t * 0.26) * 0.08),
-        dt * 3.4
-      );
+    if (!reducedMotion) {
+      uniformsMain.uTime.value += dt * 0.9;
+      uniformsWire.uTime.value += dt * 0.9;
     }
 
-    if (reducedMotion) return;
+    uniformsMain.uPointer.value.lerp(state.pointer, dt * 3.0);
+    uniformsWire.uPointer.value.lerp(state.pointer, dt * 3.0);
 
-    ringRefs.current.forEach((ring, i) => {
-      if (ring) {
-        ring.rotation.z += rings[i].speed * dt;
-        ring.rotation.x += rings[i].speed * 0.08 * dt;
-      }
-    });
+    uniformsMain.uPosRatio.value = THREE.MathUtils.lerp(uniformsMain.uPosRatio.value, posR, dt * 2.2);
+    uniformsMain.uNegRatio.value = THREE.MathUtils.lerp(uniformsMain.uNegRatio.value, negR, dt * 2.2);
+    uniformsWire.uPosRatio.value = uniformsMain.uPosRatio.value;
+    uniformsWire.uNegRatio.value = uniformsMain.uNegRatio.value;
 
-    pulseRefs.current.forEach((pulse, i) => {
-      if (!pulse) return;
-      const cycle = ((t * 0.36 + i * 0.5) % 1 + 1) % 1;
-      pulse.scale.setScalar(1.25 + cycle * 1.9);
-      if (pulse.material) pulse.material.opacity = (1 - cycle) * 0.38;
-    });
-
-    const mesh = instancedRef.current;
-    if (mesh) {
-      for (let i = 0; i < PARTICLE_COUNT; i += 1) {
-        const p = particleMeta[i];
-        const wave = 1 + Math.sin(t * p.speed + p.phase) * 0.045;
-        dummy.position.set(p.bx * wave, p.by * wave, p.bz * wave);
-        const s = p.size * (0.85 + 0.28 * Math.sin(t * 1.4 + p.phase));
-        dummy.scale.setScalar(s);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
+    if (groupRef.current) {
+      const targetRz = reducedMotion ? -0.14 : -0.14 + state.pointer.x * 0.08;
+      const targetRx = reducedMotion ? -1.04 : -1.04 - state.pointer.y * 0.09;
+      groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, targetRz, dt * 2.5);
+      groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, targetRx, dt * 2.5);
     }
   });
 
-  const scale = compact ? 0.96 : 1.05;
+  const planeW = compact ? 11.5 : 17.5;
+  const planeH = compact ? 5.6 : 8.5;
+  const segX = compact ? 84 : 112;
+  const segY = compact ? 40 : 54;
 
   return (
-    <>
-      <ambientLight intensity={0.4} color="#FFF7E4" />
-      <hemisphereLight args={['#F5D799', '#1A130D', 0.8]} />
-      <pointLight position={[5, 4, 5]} intensity={36} color="#F5D799" distance={20} />
-      <pointLight position={[-5, -2, 4]} intensity={24} color="#C87D32" distance={18} />
-      <pointLight position={[0, -4, 3]} intensity={18} color="#2DD4A0" distance={16} />
-
-      <group ref={rootRef} scale={scale}>
-        {/* Smoked-obsidian solid metallic core with warm gold rim */}
-        <mesh>
-          <sphereGeometry args={[0.92, 40, 32]} />
-          <meshStandardMaterial
-            color="#15110C"
-            emissive="#854D0E"
-            emissiveIntensity={0.34}
-            metalness={0.92}
-            roughness={0.22}
-          />
-        </mesh>
-
-        {/* Precision equatorial meridian halo */}
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[1.06, 0.012, 16, 120]} />
-          <meshBasicMaterial color="#F5D799" transparent opacity={0.75} toneMapped={false} />
-        </mesh>
-
-        {/* 4 interlocking brushed metallic gold astrolabe rings */}
-        {rings.map((cfg, idx) => (
-          <group key={cfg.radius} rotation={[cfg.rx, cfg.ry, 0]}>
-            <mesh
-              ref={(el) => {
-                ringRefs.current[idx] = el;
-              }}
-            >
-              <torusGeometry args={[cfg.radius, cfg.tube, 20, 140]} />
-              <meshStandardMaterial
-                color={cfg.color}
-                emissive={cfg.color}
-                emissiveIntensity={idx === 3 ? 0.5 : 0.28}
-                metalness={0.92}
-                roughness={0.18}
-              />
-              <mesh position={[cfg.radius, 0, 0]}>
-                <sphereGeometry args={[0.056, 12, 12]} />
-                <meshBasicMaterial color="#FFFBEB" toneMapped={false} />
-              </mesh>
-            </mesh>
-          </group>
-        ))}
-
-        {/* 900 instanced sweeping galactic-band sentiment particles */}
-        <instancedMesh ref={instancedRef} args={[null, null, PARTICLE_COUNT]}>
-          <sphereGeometry args={[1, 6, 5]} />
-          <meshBasicMaterial toneMapped={false} transparent opacity={0.9} />
-        </instancedMesh>
-
-        {/* Molten gold expanding pulse rings */}
-        {[0, 1].map((idx) => (
-          <mesh
-            key={`pulse-${idx}`}
-            rotation={[Math.PI / 2, 0, 0]}
-            ref={(el) => {
-              pulseRefs.current[idx] = el;
-            }}
-          >
-            <ringGeometry args={[0.96, 1.0, 64]} />
-            <meshBasicMaterial
-              color="#E8B86D"
-              side={THREE.DoubleSide}
-              transparent
-              opacity={0.3}
-              depthWrite={false}
-            />
-          </mesh>
-        ))}
-      </group>
-    </>
+    <group ref={groupRef} position={[0, compact ? -0.15 : -0.55, 0]} rotation={[-1.04, 0, -0.14]}>
+      <mesh material={matMain}>
+        <planeGeometry args={[planeW, planeH, segX, segY]} />
+      </mesh>
+      <mesh position={[0, 0, 0.06]} material={matWire}>
+        <planeGeometry args={[planeW, planeH, Math.floor(segX * 0.45), Math.floor(segY * 0.45)]} />
+      </mesh>
+    </group>
   );
 }
 
-function GlobeFallback({ className }) {
+function RibbonFallback({ className }) {
   return (
-    <div aria-hidden="true" className={`relative flex items-center justify-center overflow-hidden ${className}`}>
-      <div className="h-44 w-44 rounded-full bg-gradient-to-tr from-[#E8B86D]/25 via-[#C87D32]/20 to-[#2DD4A0]/18 blur-2xl" />
-      <div className="absolute h-36 w-36 rounded-full border border-[#E8B86D]/45" />
-      <div className="absolute h-48 w-48 rounded-full border border-dashed border-[#F5D799]/30" />
+    <div aria-hidden="true" className={`relative overflow-hidden ${className}`}>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_65%,rgba(232,184,109,0.22),transparent_70%)]" />
+      <div className="absolute inset-x-0 bottom-1/3 h-px bg-gradient-to-r from-transparent via-[#E8B86D]/50 to-transparent" />
     </div>
   );
 }
@@ -265,7 +229,7 @@ export default function SentimentGlobe3D({
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  const fallback = <GlobeFallback className={className} />;
+  const fallback = <RibbonFallback className={className} />;
   if (!supported) return fallback;
 
   return (
@@ -273,7 +237,7 @@ export default function SentimentGlobe3D({
       <div className={`relative overflow-hidden ${className}`} aria-hidden="true">
         <Canvas
           dpr={[1, 1.75]}
-          camera={{ position: [0, 0, compact ? 7.8 : 9.0], fov: 38 }}
+          camera={{ position: [0, compact ? 1.8 : 2.3, compact ? 5.6 : 7.8], fov: 40 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener('webglcontextlost', (e) => {
@@ -281,7 +245,7 @@ export default function SentimentGlobe3D({
             });
           }}
         >
-          <GoldenAstrolabe
+          <LiquidGoldRibbon
             positiveRatio={positiveRatio}
             neutralRatio={neutralRatio}
             negativeRatio={negativeRatio}
