@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
     DATABASE_PATH: str = "./echosight.db"
+    DATABASE_URL: str = ""
+    POSTGRES_URL: str = ""
     MODEL_DIR: str = "./saved_models"
     DATA_PATH: str = "./data/sample_dataset.csv"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -74,6 +76,21 @@ class Settings(BaseSettings):
     @property
     def is_vercel(self) -> bool:
         return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+    @property
+    def postgres_url(self) -> str:
+        raw = (self.DATABASE_URL or self.POSTGRES_URL).strip()
+        if raw.startswith("postgres://"):
+            return "postgresql://" + raw[len("postgres://") :]
+        return raw
+
+    @property
+    def use_postgres(self) -> bool:
+        return bool(self.postgres_url)
+
+    @property
+    def db_backend(self) -> str:
+        return "postgres" if self.use_postgres else "sqlite"
 
     @property
     def database_file(self) -> Path:
