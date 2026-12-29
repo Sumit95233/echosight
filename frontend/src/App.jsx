@@ -113,8 +113,14 @@ function EchoSightWorkspace({ notify }) {
       setCurrentData(result);
       setApiOnline(true);
       loadHistory(false);
-      if (successMsg) {
-        notify({ type: 'success', text: successMsg });
+      if (result?.notice) {
+        notify({ type: 'info', text: result.notice });
+      } else if (successMsg) {
+        const count = result?.kpis?.total_items;
+        notify({
+          type: 'success',
+          text: count != null ? `${successMsg} (${count} analyzed)` : successMsg,
+        });
       }
     } catch (err) {
       const msg = err.message || 'Analysis failed. Verify the FastAPI server is running.';
