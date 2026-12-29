@@ -144,6 +144,9 @@ Saved evaluation metrics in [`backend/saved_models/model_metrics.json`](backend/
 | `POST` | `/api/auth/signup` | Register a new account and issue a JWT session |
 | `POST` | `/api/auth/login` | Authenticate with email/password and issue a JWT session |
 | `POST` | `/api/auth/demo` | Start a sandboxed Demo Analyst session with seeded reports |
+| `GET` | `/api/auth/email-status` | Check whether transactional reset email (`resend`/`smtp`) is configured |
+| `POST` | `/api/auth/forgot-password` | Email a single-use SHA-256-hashed password reset link (anti-enumeration, 60s cooldown) |
+| `POST` | `/api/auth/reset-password` | Consume reset token, update `scrypt` password, and revoke all active sessions |
 
 ### Protected Endpoints (`Authorization: Bearer <token>`)
 | Method | Endpoint | Description |
@@ -207,6 +210,15 @@ JWT_EXPIRE_MINUTES=10080
 DEMO_USER_NAME=Demo Analyst
 DEMO_USER_EMAIL=demo@echosight.ai
 DEMO_USER_PASSWORD=<set-a-strong-sandbox-password>
+APP_PUBLIC_URL=https://echosight-blue.vercel.app
+# Option A (Recommended on Vercel): Resend HTTPS API
+# RESEND_API_KEY=re_xxxxxxxxx
+# MAIL_FROM=EchoSight <onboarding@resend.dev>
+# Option B: SMTP TLS (e.g., Gmail App Password)
+# SMTP_HOST=smtp.gmail.com
+# SMTP_PORT=587
+# SMTP_USER=you@gmail.com
+# SMTP_PASSWORD=<16-char-app-password>
 ```
 
 ### 2. Frontend (React + Vite + Tailwind)
