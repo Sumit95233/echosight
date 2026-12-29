@@ -60,3 +60,36 @@ class AuthResponse(BaseModel):
 class LogoutResponse(BaseModel):
     logged_out: bool
     message: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=160)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not _EMAIL_RE.match(cleaned):
+            raise ValueError("Please provide a valid email address.")
+        return cleaned
+
+
+class ForgotPasswordResponse(BaseModel):
+    accepted: bool = True
+    email_configured: bool = True
+    message: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=20, max_length=256)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class ResetPasswordResponse(BaseModel):
+    reset: bool
+    message: str
+
+
+class EmailStatusResponse(BaseModel):
+    email_configured: bool
+    provider: str
