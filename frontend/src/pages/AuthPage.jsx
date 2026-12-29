@@ -258,7 +258,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           </div>
         </div>
 
-        <div className="hidden items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A095]/85 md:flex">
+        <div className="hidden items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A095]/85 lg:flex">
           <span>VADER + TF-IDF</span>
           <span className="h-1 w-1 rounded-full bg-[#E8B86D]/45" aria-hidden="true" />
           <span>Up to 200 items / scan</span>
@@ -394,7 +394,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
+                transition={{ duration: 0.12, ease: 'easeOut' }}
                 className="space-y-3"
               >
                 <div className="grid grid-cols-12 items-center gap-4">
