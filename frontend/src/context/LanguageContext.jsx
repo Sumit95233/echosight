@@ -1,0 +1,392 @@
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+
+const STORAGE_KEY = 'echosight_lang';
+
+const STRINGS = {
+  en: {
+    brandSub: 'Review Mood Checker',
+    navHome: 'Home',
+    navSaved: 'Saved',
+    apiLive: 'Online',
+    apiSyncing: 'Connecting',
+    apiOffline: 'Offline',
+    exportBtn: 'Download CSV',
+    retrainTitle: 'Refresh AI model with latest dataset',
+    logout: 'Log out',
+    demoBadge: 'Demo',
+
+    // Auth Page
+    authTag: 'SIMPLE & SMART SENTIMENT CHECKER',
+    authTitleLine1: 'Know if people',
+    authTitleLine2: 'love it or hate it.',
+    authDesc:
+      'Paste a shopping link, search any topic, type reviews, or upload a CSV file. EchoSight reads every comment in seconds and shows a clear Happy / Okay / Unhappy summary.',
+    authOrbHint: 'Move mouse to spin 3D orb',
+    authStep1Title: '1. Add Reviews',
+    authStep1Desc: 'Link, topic, text, or CSV file.',
+    authStep2Title: '2. AI Reads Tone',
+    authStep2Desc: 'Counts Happy, Okay & Unhappy.',
+    authStep3Title: '3. Easy Report',
+    authStep3Desc: 'Charts, keywords & CSV export.',
+    authCardLoginTag: 'WELCOME BACK',
+    authCardSignupTag: 'FREE ACCOUNT',
+    authCardLoginTitle: 'Sign In',
+    authCardSignupTitle: 'Create Account',
+    authCardLoginSub: 'Open your dashboard and saved reports.',
+    authCardSignupSub: 'Takes 15 seconds — no card needed.',
+    tabLogin: 'Login',
+    tabSignup: 'Sign Up',
+    fullNameLabel: 'Your Name',
+    fullNamePlaceholder: 'e.g. Sumit Raj',
+    emailLabel: 'Email',
+    emailPlaceholder: 'name@example.com',
+    passwordLabel: 'Password',
+    passwordPlaceholderLogin: 'Enter your password',
+    passwordPlaceholderSignup: 'Minimum 8 characters',
+    submitLogin: 'Open Dashboard',
+    submitSignup: 'Create My Account',
+    orDivider: 'No account? Try instantly',
+    demoBtn: 'Try Demo — 1 Click (No Signup)',
+    demoHint: 'Demo login:',
+    pwWeak: 'Too short — add at least 8 characters',
+    pwFair: 'Okay password',
+    pwStrong: 'Strong password',
+    copyCreds: 'Copy',
+    copiedCreds: 'Copied!',
+
+    // Dashboard Hero
+    dashTag: 'INSTANT MOOD REPORT',
+    dashTitle1: 'Check how people',
+    dashTitle2: 'actually feel.',
+    dashSub: 'Pick any option below — results appear in seconds with simple charts and clear scores.',
+    guideStep1: '1. Pick what to check',
+    guideStep2: '2. Click Check button',
+    guideStep3: '3. See Happy / Okay / Unhappy',
+    guideHide: 'Got it',
+
+    // ScrapeInput
+    inputHeader: 'Step 1 — Add what you want to check',
+    modeProduct: 'Product Link',
+    modeSocial: 'Social Media',
+    modeText: 'Write Text',
+    modeCsv: 'Upload CSV',
+    productPlaceholder: 'Paste any shopping link (e.g. Amazon or Apple product URL)',
+    socialPlaceholder: 'Type a product, brand, or topic (e.g. iPhone 16, Cricket, AI Jobs)',
+    textTitlePlaceholder: 'Give this check a name (optional, e.g. My Shop Reviews)',
+    textPlaceholder: 'Type or paste one review per line...\nGreat product, fast delivery!\nBattery dies very quickly.',
+    loadSampleLines: 'Fill example reviews',
+    downloadSampleCsv: 'Download sample CSV',
+    csvDropTitle: 'Click here or drag a CSV file to upload',
+    csvDropSub: 'Simple spreadsheet with a "text", "review", or "comment" column.',
+    qtyLabel: 'How many:',
+    btnProduct: 'Check Reviews',
+    btnSocial: 'Check Posts',
+    btnText: 'Check My Text',
+    btnCsv: 'Upload & Check',
+    presetsLabel: 'One-click examples:',
+    presetIphone: 'iPhone 16 Pro',
+    presetAi: '#AIJobs',
+    presetSample: 'Sample Reviews',
+
+    // Orb Hero / Verdict
+    activeTag: 'YOUR RESULT',
+    modeLive: 'Live Data',
+    modeDemo: 'Sample Preview',
+    modeDirect: 'Your Input',
+    verdictLabel: 'Overall Mood',
+    verdictBullish: 'Most people LOVE this!',
+    verdictLeaningPos: 'Mostly GOOD feedback',
+    verdictNeutral: 'MIXED — some good, some bad',
+    verdictLeaningNeg: 'Mostly BAD feedback',
+    verdictCritical: 'Warning: Many UNHAPPY people',
+    netScoreLabel: 'Score',
+    topEmotionLabel: 'Main Feeling',
+    copySummary: 'Copy Summary',
+    summaryCopied: 'Report summary copied — paste anywhere!',
+
+    // KPI Cards
+    kpiHeader: 'Step 2 — Quick Summary',
+    kpiTotal: 'Total Checked',
+    kpiPos: 'Happy (Good)',
+    kpiNeu: 'Okay (Mixed)',
+    kpiNeg: 'Unhappy (Bad)',
+    kpiScore: 'Overall Score',
+    kpiScoreRange: '-100 Bad to +100 Good',
+
+    // Charts
+    trendTag: 'OVER TIME',
+    trendTitle: 'Daily Mood Chart',
+    trendSubVol: 'How many Happy, Okay & Unhappy comments came in each day',
+    trendSubScore: 'Average mood score each day (-1 Very Bad to +1 Very Good)',
+    btnVolume: 'Count',
+    btnScore: 'Score',
+    pieTag: 'BREAKDOWN',
+    pieTitle: 'Mood Split',
+    pieSub: 'Share of each mood and feeling type',
+    emotionsHeader: 'Detailed Feelings',
+    kwTag: 'WHY PEOPLE FEEL THIS WAY',
+    kwTitle: 'Top Words Used',
+    kwSub: 'Click any word below to see the exact reviews containing it',
+    posDrivers: 'What People Love',
+    posDriversSub: 'Words inside Happy reviews',
+    negDrivers: 'What People Complain About',
+    negDriversSub: 'Words inside Unhappy reviews',
+
+    // Table
+    tblTag: 'ALL COMMENTS',
+    tblTitle: 'Every Review Checked',
+    tblShowing: 'Showing',
+    tblOf: 'of',
+    tblSearch: 'Search reviews or names...',
+    filterAll: 'All',
+    filterPos: 'Happy',
+    filterNeu: 'Okay',
+    filterNeg: 'Unhappy',
+    sortNewest: 'Newest First',
+    sortConf: 'Most Sure AI',
+    sortPos: 'Happiest First',
+    sortNeg: 'Angriest First',
+    colAuthor: 'Person / Date',
+    colText: 'Review / Post',
+    colMood: 'Mood',
+    colFeeling: 'Feeling',
+    colSure: 'AI Sureness',
+    colScore: 'Tone',
+    prev: 'Back',
+    next: 'Next',
+
+    // Saved Reports (History)
+    histTag: 'YOUR SAVED REPORTS',
+    histTitle: 'Past Checks',
+    histSub: 'Open any old report, download it as CSV, or delete it.',
+    histSync: 'Refresh',
+    histSearch: 'Search old reports...',
+    histEmptyTitle: 'No saved reports yet',
+    histEmptySub: 'Check a product, topic, or review batch on the Home page to save it here.',
+    histGoHome: 'Go to Home',
+    openBtn: 'Open',
+    confirmDel: 'Yes, Delete',
+    cancelBtn: 'Cancel',
+
+    // Mood Labels
+    moodMap: { Positive: 'Happy', Neutral: 'Okay', Negative: 'Unhappy' },
+    emotionMap: {
+      Joy: 'Very Happy',
+      Trust: 'Happy / Trusting',
+      Neutral: 'Neutral / Okay',
+      Frustration: 'Frustrated',
+      Disappointment: 'Disappointed',
+      Anger: 'Angry',
+    },
+  },
+  hi: {
+    brandSub: 'Review Mood Checker',
+    navHome: 'Home',
+    navSaved: 'Purani Reports',
+    apiLive: 'Chalu Hai',
+    apiSyncing: 'Jud Raha Hai',
+    apiOffline: 'Band Hai',
+    exportBtn: 'CSV Download',
+    retrainTitle: 'AI ko naye data se refresh karein',
+    logout: 'Bahar Niklo',
+    demoBadge: 'Demo',
+
+    authTag: 'AASAAN REVIEW & MOOD CHECKER',
+    authTitleLine1: 'Pata karo log',
+    authTitleLine2: 'khush hain ya naraz.',
+    authDesc:
+      'Kisi product ka link daalo, topic search karo, reviews likho ya CSV file upload karo. EchoSight turant batata hai log Happy, Okay ya Unhappy hain.',
+    authOrbHint: 'Mouse hilakar 3D orb ghumao',
+    authStep1Title: '1. Reviews Daalo',
+    authStep1Desc: 'Link, topic, text ya CSV file.',
+    authStep2Title: '2. AI Padhta Hai',
+    authStep2Desc: 'Happy, Okay & Unhappy ginta hai.',
+    authStep3Title: '3. Seedha Result',
+    authStep3Desc: 'Simple charts & CSV download.',
+    authCardLoginTag: 'WAPAS SWAGAT HAI',
+    authCardSignupTag: 'NAYA FREE ACCOUNT',
+    authCardLoginTitle: 'Login Karein',
+    authCardSignupTitle: 'Naya Account Banayein',
+    authCardLoginSub: 'Apna dashboard aur purani reports kholein.',
+    authCardSignupSub: 'Sirf 15 second — bilkul free.',
+    tabLogin: 'Login',
+    tabSignup: 'Sign Up',
+    fullNameLabel: 'Aapka Naam',
+    fullNamePlaceholder: 'jaise Sumit Raj',
+    emailLabel: 'Email',
+    emailPlaceholder: 'name@example.com',
+    passwordLabel: 'Password',
+    passwordPlaceholderLogin: 'Apna password likhein',
+    passwordPlaceholderSignup: 'Kam se kam 8 letters',
+    submitLogin: 'Dashboard Kholein',
+    submitSignup: 'Account Banayein',
+    orDivider: 'Account nahi hai? Direct dekho',
+    demoBtn: 'Demo Dekho — 1 Click (No Signup)',
+    demoHint: 'Demo login:',
+    pwWeak: 'Chhota hai — kam se kam 8 letters likhein',
+    pwFair: 'Theek password hai',
+    pwStrong: 'Mast strong password!',
+    copyCreds: 'Copy',
+    copiedCreds: 'Copy ho gaya!',
+
+    dashTag: 'TURANT MOOD REPORT',
+    dashTitle1: 'Dekho log sach me',
+    dashTitle2: 'kya mehsoos karte hain.',
+    dashSub: 'Neeche koi bhi option chuno — kuch hi seconds me aasaan charts aur score mil jayega.',
+    guideStep1: '1. Check karne ka tarika chuno',
+    guideStep2: '2. Check button dabao',
+    guideStep3: '3. Happy / Okay / Unhappy dekho',
+    guideHide: 'Samajh gaya',
+
+    inputHeader: 'Step 1 — Kya check karna hai?',
+    modeProduct: 'Product Link',
+    modeSocial: 'Social Media',
+    modeText: 'Text Likho',
+    modeCsv: 'CSV File',
+    productPlaceholder: 'Kisi shopping site ka link paste karo (Amazon / Apple)',
+    socialPlaceholder: 'Koi product ya topic likho (jaise iPhone 16, Cricket, AI Jobs)',
+    textTitlePlaceholder: 'Report ka naam (optional, jaise Mere Shop Reviews)',
+    textPlaceholder: 'Har line me ek review likhein...\nBahut accha product hai, fast delivery!\nBattery jaldi khatam hoti hai.',
+    loadSampleLines: 'Example reviews bharo',
+    downloadSampleCsv: 'Sample CSV download',
+    csvDropTitle: 'Yahan click karo ya CSV file chhod do',
+    csvDropSub: 'Sheet me "text", "review", ya "comment" column hona chahiye.',
+    qtyLabel: 'Kitne:',
+    btnProduct: 'Reviews Check',
+    btnSocial: 'Posts Check',
+    btnText: 'Mera Text Check',
+    btnCsv: 'Upload & Check',
+    presetsLabel: '1-click example:',
+    presetIphone: 'iPhone 16 Pro',
+    presetAi: '#AIJobs',
+    presetSample: 'Sample Reviews',
+
+    activeTag: 'AAPKA RESULT',
+    modeLive: 'Live Data',
+    modeDemo: 'Demo Preview',
+    modeDirect: 'Aapka Data',
+    verdictLabel: 'Overall Mood',
+    verdictBullish: 'Zyadatar log bahut KHUSH hain!',
+    verdictLeaningPos: 'Zyadatar ACCHE reviews hain',
+    verdictNeutral: 'MIXED — kuch acche, kuch kharab',
+    verdictLeaningNeg: 'Zyadatar KHARAB reviews hain',
+    verdictCritical: 'Dhyan do: Zyadatar log NARAZ hain',
+    netScoreLabel: 'Score',
+    topEmotionLabel: 'Main Feeling',
+    copySummary: 'Summary Copy',
+    summaryCopied: 'Report summary copy ho gayi — WhatsApp pe bhej sakte ho!',
+
+    kpiHeader: 'Step 2 — Seedha Hisaab',
+    kpiTotal: 'Total Check Kiye',
+    kpiPos: 'Khush (Acche)',
+    kpiNeu: 'Theek (Mixed)',
+    kpiNeg: 'Naraz (Kharab)',
+    kpiScore: 'Overall Score',
+    kpiScoreRange: '-100 Kharab se +100 Accha',
+
+    trendTag: 'ROZ KA MOOD',
+    trendTitle: 'Daily Mood Chart',
+    trendSubVol: 'Har din kitne Happy, Okay aur Unhappy comments aaye',
+    trendSubScore: 'Har din ka average score (-1 Kharab se +1 Accha)',
+    btnVolume: 'Ginti',
+    btnScore: 'Score',
+    pieTag: 'HISSA',
+    pieTitle: 'Mood Split',
+    pieSub: 'Har mood aur feeling ka share',
+    emotionsHeader: 'Feelings Detail',
+    kwTag: 'LOG AISA KYUN BOL RAHE HAIN',
+    kwTitle: 'Sabse Zyada Bole Gaye Words',
+    kwSub: 'Kisi bhi word pe click karo aur neeche wahi reviews dekho',
+    posDrivers: 'Logon Ko Kya Pasand Aaya',
+    posDriversSub: 'Happy reviews ke main words',
+    negDrivers: 'Logon Ko Kya Pasand Nahi Aaya',
+    negDriversSub: 'Unhappy reviews ke main words',
+
+    tblTag: 'SAARE COMMENTS',
+    tblTitle: 'Har Ek Review Ka Result',
+    tblShowing: 'Dikh rahe hain',
+    tblOf: 'me se',
+    tblSearch: 'Review ya naam search karo...',
+    filterAll: 'Sab',
+    filterPos: 'Happy',
+    filterNeu: 'Okay',
+    filterNeg: 'Unhappy',
+    sortNewest: 'Naye Pehle',
+    sortConf: 'Sabse Pakka AI',
+    sortPos: 'Sabse Khush',
+    sortNeg: 'Sabse Naraz',
+    colAuthor: 'Naam / Date',
+    colText: 'Review / Post',
+    colMood: 'Mood',
+    colFeeling: 'Feeling',
+    colSure: 'AI Pakka?',
+    colScore: 'Score',
+    prev: 'Piche',
+    next: 'Aage',
+
+    histTag: 'AAPKI PURANI REPORTS',
+    histTitle: 'Saved Reports',
+    histSub: 'Koi bhi purani report kholo, CSV download karo ya delete karo.',
+    histSync: 'Refresh',
+    histSearch: 'Purani report search karo...',
+    histEmptyTitle: 'Abhi koi report save nahi hai',
+    histEmptySub: 'Home page par kuch check karo, yahan apne aap save ho jayega.',
+    histGoHome: 'Home Par Jao',
+    openBtn: 'Kholo',
+    confirmDel: 'Haan, Delete',
+    cancelBtn: 'Rehne Do',
+
+    moodMap: { Positive: 'Happy', Neutral: 'Okay', Negative: 'Unhappy' },
+    emotionMap: {
+      Joy: 'Bahut Khush',
+      Trust: 'Khush / Bharosa',
+      Neutral: 'Normal / Okay',
+      Frustration: 'Pareshan',
+      Disappointment: 'Nirash',
+      Anger: 'Gusse Me',
+    },
+  },
+};
+
+const LanguageContext = createContext(null);
+
+export function LanguageProvider({ children }) {
+  const [lang, setLang] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      return saved === 'hi' ? 'hi' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+
+  const toggleLang = useCallback(() => {
+    setLang((prev) => {
+      const next = prev === 'en' ? 'hi' : 'en';
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      lang,
+      setLang,
+      toggleLang,
+      t: STRINGS[lang] || STRINGS.en,
+    }),
+    [lang, toggleLang]
+  );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+export function useLanguage() {
+  const ctx = useContext(LanguageContext);
+  if (!ctx) throw new Error('useLanguage must be used inside LanguageProvider');
+  return ctx;
+}
