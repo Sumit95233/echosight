@@ -102,6 +102,18 @@
     box-shadow: 0 0 0 3px rgba(232, 184, 109, 0.18);
   }
 
+  .solaris-input:-webkit-autofill,
+  .solaris-input:-webkit-autofill:hover,
+  .solaris-input:-webkit-autofill:focus,
+  .solaris-input:-webkit-autofill:active {
+    -webkit-text-fill-color: #FAF6F0 !important;
+    caret-color: #E8B86D;
+    -webkit-box-shadow: 0 0 0 1000px #0D0B09 inset !important;
+    box-shadow: 0 0 0 1000px #0D0B09 inset !important;
+    border-color: rgba(232, 184, 109, 0.36) !important;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
   /* Liquid Brushed Champagne Gold CTA */
   .btn-gold {
     position: relative;
