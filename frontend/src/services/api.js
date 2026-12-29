@@ -145,6 +145,36 @@ export async function logoutUser() {
   }
 }
 
+export async function fetchEmailStatus() {
+  try {
+    const { data } = await api.get('/auth/email-status');
+    return data;
+  } catch {
+    return { email_configured: false, provider: 'unconfigured' };
+  }
+}
+
+export async function requestPasswordReset(email) {
+  try {
+    const { data } = await api.post('/auth/forgot-password', { email });
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
+export async function confirmPasswordReset({ token, newPassword }) {
+  try {
+    const { data } = await api.post('/auth/reset-password', {
+      token,
+      new_password: newPassword,
+    });
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
 export async function fetchCurrentUser() {
   try {
     const { data } = await api.get('/auth/me');
