@@ -157,7 +157,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
 
           <div className="space-y-2">
             <div className="eyebrow text-[#c6ff00]">// {t.authTag}</div>
-            <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-[-0.03em] text-[#fafaf9] xl:text-[3.1rem]">
+            <h1 className="font-display text-[2.15rem] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#fafaf9] xl:text-[2.7rem]">
               {t.authTitleLine1}
               <br />
               <span className="volt-glow-text">{t.authTitleLine2}</span>
@@ -168,7 +168,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           </div>
 
           {/* Compact 3D Gyroscope Showcase — leaves full room for the 3 steps below */}
-          <div className="signal-hero reticle h-48 w-full overflow-hidden xl:h-52">
+          <div className="signal-hero reticle h-44 w-full overflow-hidden xl:h-48">
             <Scene3D variant="orb" className="h-full w-full" />
             <div className="pointer-events-none absolute left-5 bottom-3 font-mono text-[10px] tracking-[0.14em] text-zinc-400">
               {t.authOrbHint.toUpperCase()}
