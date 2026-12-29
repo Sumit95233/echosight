@@ -6,6 +6,7 @@ const STRINGS = {
   en: {
     brandSub: 'Sentiment Intelligence',
     navHome: 'Dashboard',
+    navCompare: 'Compare',
     navSaved: 'History',
     apiLive: 'Live',
     apiSyncing: 'Checking',

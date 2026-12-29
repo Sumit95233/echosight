@@ -292,6 +292,15 @@ export async function downloadExportCsv(jobId, sourceLabel = 'report') {
   }
 }
 
+export async function compareEntities(payload) {
+  try {
+    const { data } = await api.post('/compare', payload);
+    return data;
+  } catch (err) {
+    throw new Error(extractError(err));
+  }
+}
+
 export async function retrainModel() {
   try {
     const { data } = await api.post('/model/retrain');

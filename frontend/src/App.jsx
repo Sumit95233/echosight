@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import AuthPage from './pages/AuthPage';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Compare = lazy(() => import('./pages/Compare'));
 const History = lazy(() => import('./pages/History'));
 import {
   analyzeCsvFile,
@@ -15,6 +16,7 @@ import {
   analyzeRawText,
   analyzeSocialQuery,
   checkHealth,
+  compareEntities,
   deleteJobById,
   downloadExportCsv,
   fetchHistory,
@@ -41,6 +43,10 @@ function EchoSightWorkspace({ notify }) {
 
   const [exportingId, setExportingId] = useState(null);
   const [retraining, setRetraining] = useState(false);
+  const [compareResult, setCompareResult] = useState(null);
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [compareError, setCompareError] = useState('');
+  const [compareSeedJobId, setCompareSeedJobId] = useState(null);
 
   const refreshSystemStatus = useCallback(async () => {
     try {
@@ -87,19 +93,25 @@ function EchoSightWorkspace({ notify }) {
   useEffect(() => {
     if (isAuthenticated) {
       setCurrentData(null);
+      setCompareResult(null);
+      setCompareError('');
+      setCompareSeedJobId(null);
       setJobs([]);
       setError('');
       setActiveTab('dashboard');
       loadHistory(true);
     } else {
       setCurrentData(null);
+      setCompareResult(null);
+      setCompareError('');
+      setCompareSeedJobId(null);
       setJobs([]);
       setError('');
     }
   }, [isAuthenticated, user?.id, loadHistory]);
 
   useEffect(() => {
-    if (isAuthenticated && activeTab === 'history') {
+    if (isAuthenticated && (activeTab === 'history' || activeTab === 'compare')) {
       loadHistory(false);
     }
   }, [isAuthenticated, activeTab, loadHistory]);
@@ -134,7 +146,36 @@ function EchoSightWorkspace({ notify }) {
 
   const handleOpenJob = async (jobId) => {
     setActiveTab('dashboard');
-    await executeAnalysis('Loading saved report from SQLite...', () => fetchJobById(jobId));
+    await executeAnalysis('Loading saved report...', () => fetchJobById(jobId));
+  };
+
+  const handleCompareFromHistory = (jobId) => {
+    setCompareSeedJobId(jobId);
+    setCompareError('');
+    setActiveTab('compare');
+  };
+
+  const handleRunCompare = async (payload) => {
+    setCompareLoading(true);
+    setCompareError('');
+    try {
+      const res = await compareEntities(payload);
+      setCompareResult(res);
+      setApiOnline(true);
+      if (payload.save_new_jobs) {
+        loadHistory(false);
+      }
+      notify({
+        type: 'success',
+        text: `Comparison complete: ${res.comparison?.winner_label || 'Done'}.`,
+      });
+    } catch (err) {
+      const msg = err.message || 'Comparison failed. Please check both contenders.';
+      setCompareError(msg);
+      notify({ type: 'error', text: msg });
+    } finally {
+      setCompareLoading(false);
+    }
   };
 
   const handleDeleteJob = async (jobId) => {
@@ -261,6 +302,21 @@ function EchoSightWorkspace({ notify }) {
                 )
               }
             />
+          ) : activeTab === 'compare' ? (
+            <Compare
+              key="compare"
+              jobs={jobs}
+              seedJobId={compareSeedJobId}
+              onClearSeed={() => setCompareSeedJobId(null)}
+              result={compareResult}
+              loading={compareLoading}
+              error={compareError}
+              onRunCompare={handleRunCompare}
+              onOpenJob={handleOpenJob}
+              onExportCsv={handleExportCsv}
+              exportingId={exportingId}
+              onNotify={notify}
+            />
           ) : (
             <History
               key="history"
@@ -269,6 +325,7 @@ function EchoSightWorkspace({ notify }) {
               error={historyError}
               onRefresh={() => loadHistory(false)}
               onOpenJob={handleOpenJob}
+              onCompareJob={handleCompareFromHistory}
               onExportCsv={handleExportCsv}
               exportingId={exportingId}
               onDeleteJob={handleDeleteJob}
@@ -279,7 +336,7 @@ function EchoSightWorkspace({ notify }) {
         </Suspense>
 
         <footer className="mt-6 border-t border-white/[0.07] py-5 text-center font-mono text-[11px] text-[#A8A095]">
-          EchoSight Solaris · FastAPI · Hybrid VADER + TF-IDF · SQLite3 · React · Recharts
+          EchoSight Solaris · FastAPI · Hybrid VADER + TF-IDF · Neon Postgres · React · Recharts
         </footer>
       </div>
     </div>

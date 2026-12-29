@@ -10,6 +10,7 @@ import {
   MessageSquareText,
   Radar,
   RefreshCw,
+  Scale,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -32,7 +33,7 @@ const TYPE_FILTERS = [
   { id: 'csv_upload', label: 'CSV' },
 ];
 
-export default function History({ jobs, loading, error, onRefresh, onOpenJob, onExportCsv, exportingId, onDeleteJob, onGoHome }) {
+export default function History({ jobs, loading, error, onRefresh, onOpenJob, onCompareJob, onExportCsv, exportingId, onDeleteJob, onGoHome }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -166,6 +167,10 @@ export default function History({ jobs, loading, error, onRefresh, onOpenJob, on
                       <MagneticButton onClick={() => onOpenJob(job.id)} className="inline-flex h-8 items-center gap-1 px-3.5 text-xs">
                         {t.openBtn} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </MagneticButton>
+                      <button type="button" onClick={() => onCompareJob(job.id)} className="btn-titanium inline-flex h-8 items-center gap-1.5 px-2.5 text-xs" title="Compare this report against another">
+                        <Scale className="h-3.5 w-3.5 text-[#E8B86D]" aria-hidden="true" />
+                        Compare
+                      </button>
                       <button type="button" disabled={exportingId === job.id} onClick={() => onExportCsv(job.id, job.source_label)} className="btn-titanium inline-flex h-8 items-center gap-1.5 px-2.5 text-xs">
                         {exportingId === job.id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E8B86D]" aria-hidden="true" /> : <Download className="h-3.5 w-3.5 text-[#E8B86D]" aria-hidden="true" />}
                         CSV

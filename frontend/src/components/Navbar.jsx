@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Clock, Download, LayoutDashboard, Loader2, LogOut, RefreshCw } from 'lucide-react';
+import { Clock, Download, LayoutDashboard, Loader2, LogOut, RefreshCw, Scale } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import BrandMark from './BrandMark';
 
@@ -51,6 +51,7 @@ export default function Navbar({
           <nav aria-label="Primary navigation" className="flex h-14 items-center gap-1 sm:gap-2">
             {[
               { id: 'dashboard', label: t.navHome, icon: LayoutDashboard },
+              { id: 'compare', label: t.navCompare, icon: Scale },
               { id: 'history', label: t.navSaved, icon: Clock },
             ].map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
@@ -59,7 +60,7 @@ export default function Navbar({
                   key={id}
                   type="button"
                   onClick={() => onTabChange(id)}
-                  className={`relative flex h-full items-center gap-1.5 px-2.5 text-xs font-semibold transition sm:px-3.5 sm:text-[13px] ${
+                  className={`relative flex h-full items-center gap-1 px-2 text-xs font-semibold transition sm:gap-1.5 sm:px-3.5 sm:text-[13px] ${
                     active ? 'text-[#F5D799]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
                   }`}
                 >
