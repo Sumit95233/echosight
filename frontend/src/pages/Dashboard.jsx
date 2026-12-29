@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, Sparkles } from 'lucide-react';
+import { AlertTriangle, Sparkles, X } from 'lucide-react';
 import KeywordChart from '../components/KeywordChart';
 import KpiCards from '../components/KpiCards';
 import ReviewsTable from '../components/ReviewsTable';
@@ -8,12 +8,13 @@ import ScrapeInput from '../components/ScrapeInput';
 import SentimentOrbWidget from '../components/SentimentOrbWidget';
 import SentimentPieChart from '../components/SentimentPieChart';
 import SentimentTrendChart from '../components/SentimentTrendChart';
+import { useLanguage } from '../context/LanguageContext';
 
 function LoadingSkeleton() {
   return (
-    <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading sentiment report">
-      <div className="signal-card h-56" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading report">
+      <div className="signal-card h-52" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="signal-card h-32 p-4">
             <div className="h-3 w-20 rounded bg-white/10" />
@@ -23,8 +24,8 @@ function LoadingSkeleton() {
         ))}
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="signal-card h-[410px] lg:col-span-8" />
-        <div className="signal-card h-[410px] lg:col-span-4" />
+        <div className="signal-card h-[400px] lg:col-span-8" />
+        <div className="signal-card h-[400px] lg:col-span-4" />
       </div>
       <div className="signal-card h-64" />
     </div>
@@ -36,12 +37,31 @@ export default function Dashboard({
   loading,
   statusText,
   error,
+  onNotify,
   onAnalyzeProduct,
   onAnalyzeSocial,
   onAnalyzeText,
   onAnalyzeCsv,
 }) {
+  const { t } = useLanguage();
   const [selectedKeyword, setSelectedKeyword] = useState('');
+  const [showGuide, setShowGuide] = useState(() => {
+    try { return window.localStorage.getItem('echosight_hide_guide') !== '1'; } catch { return true; }
+  });
+  const resultsRef = useRef(null);
+  const lastJobRef = useRef(data?.job_id || null);
+
+  useEffect(() => {
+    if (data?.job_id && lastJobRef.current && data.job_id !== lastJobRef.current) {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (data?.job_id) lastJobRef.current = data.job_id;
+  }, [data?.job_id]);
+
+  const dismissGuide = () => {
+    setShowGuide(false);
+    try { window.localStorage.setItem('echosight_hide_guide', '1'); } catch {}
+  };
 
   const handleKeywordClick = (kw) => {
     setSelectedKeyword((prev) =>
@@ -55,19 +75,36 @@ export default function Dashboard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.28, ease: 'easeOut' }}
-      className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-7 sm:px-6"
+      className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6 sm:px-6"
     >
       <div className="space-y-2">
-        <div className="eyebrow text-[#c6ff00]">// HYBRID SENTIMENT RADAR · V2.0</div>
-        <h1 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-[#fafaf9] sm:text-4xl lg:text-[2.75rem]">
-          Read the pulse.{' '}
-          <span className="volt-glow-text volt-underline">Own the signal.</span>
+        <div className="eyebrow text-[#c6ff00]">// {t.dashTag}</div>
+        <h1 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-[#fafaf9] sm:text-4xl lg:text-[2.6rem]">
+          {t.dashTitle1}{' '}
+          <span className="volt-glow-text volt-underline">{t.dashTitle2}</span>
         </h1>
-        <p className="max-w-2xl text-sm text-zinc-400">
-          Decode reviews, social streams, and raw feedback with a hybrid NLTK VADER + TF-IDF
-          Logistic Regression engine inside a real-time 3D telemetry console.
-        </p>
+        <p className="max-w-2xl text-sm text-zinc-300">{t.dashSub}</p>
       </div>
+
+      {showGuide && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c6ff00]/25 bg-[#c6ff00]/[0.06] px-4 py-3 text-xs font-semibold text-zinc-100">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
+            <span className="text-[#c6ff00]">{t.guideStep1}</span>
+            <span className="text-zinc-500">→</span>
+            <span className="text-zinc-100">{t.guideStep2}</span>
+            <span className="text-zinc-500">→</span>
+            <span className="text-[#22f295]">{t.guideStep3}</span>
+          </div>
+          <button
+            type="button"
+            onClick={dismissGuide}
+            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-bold text-zinc-200 transition hover:border-[#c6ff00]/50 hover:text-[#c6ff00]"
+          >
+            {t.guideHide}
+            <X className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <ScrapeInput
         loading={loading}
@@ -88,20 +125,20 @@ export default function Dashboard({
       {loading && <LoadingSkeleton />}
 
       {!loading && !data && (
-        <section className="signal-hero reticle flex flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#c6ff00]/40 bg-[#c6ff00]/10 text-[#c6ff00]">
-            <Sparkles className="h-7 w-7" aria-hidden="true" />
+        <section className="signal-hero reticle flex flex-col items-center justify-center px-6 py-14 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c6ff00]/40 bg-[#c6ff00]/10 text-[#c6ff00]">
+            <Sparkles className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="font-display text-xl font-bold text-[#fafaf9]">Awaiting first transmission</h2>
-          <p className="mt-2 max-w-md text-sm text-zinc-400">
-            Select a preset above, paste a product URL, track a hashtag, or drop a CSV to generate a full polarity report.
+          <h2 className="font-display text-xl font-bold text-[#fafaf9]">Ready to check your first topic!</h2>
+          <p className="mt-1.5 max-w-md text-sm text-zinc-400">
+            Click any one-click example above (like iPhone 16 Pro or #AIJobs) to see instant charts and results.
           </p>
         </section>
       )}
 
       {!loading && data && (
-        <div className="space-y-6">
-          <SentimentOrbWidget data={data} />
+        <div ref={resultsRef} className="scroll-mt-20 space-y-5">
+          <SentimentOrbWidget data={data} onNotify={onNotify} />
           <KpiCards kpis={data.kpis} scrapeMode={data.scrape_mode} />
 
           <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
