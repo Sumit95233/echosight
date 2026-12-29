@@ -4,20 +4,17 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Syne', 'Space Grotesk', 'sans-serif'],
-        sans: ['Space Grotesk', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Plus Jakarta Sans', 'system-ui', '-apple-system', 'sans-serif'],
+        serif: ['Instrument Serif', 'Georgia', 'serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        obsidian: '#060608',
-        carbon: '#0d0d11',
-        graphite: '#131319',
-        volt: '#c6ff00',
-        'volt-dim': '#9ed100',
-        coral: '#ff5722',
-        mint: '#22f295',
-        solar: '#fbbf24',
-        crimson: '#ff3b6b',
+        velvet: '#07080d',
+        jade: '#34d399',
+        champagne: '#fbbf24',
+        rosepop: '#fb7185',
+        iris: '#a78bfa',
+        aqua: '#5eead4',
       },
     },
   },
