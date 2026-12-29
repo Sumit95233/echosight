@@ -69,7 +69,7 @@ export default function Navbar({
                     <motion.span
                       layoutId="solaris-nav-underline"
                       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#C87D32] via-[#F5D799] to-[#C87D32] shadow-[0_0_12px_rgba(232,184,109,0.85)]"
+                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#C87D32] via-[#F5D799] to-[#C87D32] "
                     />
                   )}
                 </button>
@@ -85,7 +85,7 @@ export default function Navbar({
                 apiOnline === null
                   ? 'bg-[#E8B86D]'
                   : apiOnline
-                    ? 'status-pulse bg-[#2DD4A0] shadow-[0_0_8px_rgba(45,212,160,0.85)]'
+                    ? 'bg-[#2DD4A0]'
                     : 'bg-[#F43F5E]'
               }`}
             />
