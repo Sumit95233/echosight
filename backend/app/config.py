@@ -51,6 +51,17 @@ class Settings(BaseSettings):
     DEMO_USER_EMAIL: str = "demo@echosight.ai"
     DEMO_USER_PASSWORD: str = "EchoSight@2026!"
 
+    # Password reset & transactional email (Resend HTTPS API or SMTP TLS)
+    APP_PUBLIC_URL: str = "http://127.0.0.1:5173"
+    RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    RESEND_API_KEY: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_USE_TLS: bool = True
+    MAIL_FROM: str = "EchoSight <onboarding@resend.dev>"
+
     def model_post_init(self, __context: object) -> None:
         if not self.JWT_SECRET_KEY:
             # Ephemeral cryptographically secure fallback if env var is omitted.
@@ -98,6 +109,28 @@ class Settings(BaseSettings):
     @property
     def metrics_path(self) -> Path:
         return self.model_directory / "model_metrics.json"
+
+    @property
+    def email_provider(self) -> str:
+        if self.RESEND_API_KEY.strip():
+            return "resend"
+        if self.SMTP_HOST.strip() and self.SMTP_USER.strip() and self.SMTP_PASSWORD.strip():
+            return "smtp"
+        return "unconfigured"
+
+    @property
+    def email_configured(self) -> bool:
+        return self.email_provider != "unconfigured"
+
+    @property
+    def public_base_url(self) -> str:
+        raw = self.APP_PUBLIC_URL.strip().rstrip("/")
+        if raw and not (self.is_vercel and "127.0.0.1" in raw):
+            return raw
+        vercel_url = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+        if vercel_url:
+            return f"https://{vercel_url.rstrip('/')}"
+        return raw or "http://127.0.0.1:5173"
 
 
 settings = Settings()
