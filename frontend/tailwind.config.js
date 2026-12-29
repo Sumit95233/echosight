@@ -4,16 +4,19 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Bricolage Grotesque', 'DM Sans', 'system-ui', 'sans-serif'],
+        sans: ['DM Sans', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        void: '#030712',
-        space: '#050816',
-        pos: '#10B981',
-        neu: '#06B6D4',
-        warn: '#F59E0B',
+        obsidian: '#0B0A09',
+        espresso: '#12100E',
+        ivory: '#FAF6F0',
+        taupe: '#A8A095',
+        gold: '#E8B86D',
+        champagne: '#F5D799',
+        copper: '#C87D32',
+        pos: '#2DD4A0',
         neg: '#F43F5E',
       },
     },
