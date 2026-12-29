@@ -29,14 +29,14 @@ export default function Navbar({
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-white/[0.08] bg-[#09090B]/90 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-5">
           <button
             type="button"
             onClick={() => onTabChange('dashboard')}
             className="flex items-center gap-2.5 text-left transition hover:opacity-85"
           >
             <BrandMark size="sm" />
-            <span className="text-sm font-semibold tracking-tight text-[#FAFAFA]">
+            <span className="hidden text-sm font-semibold tracking-tight text-[#FAFAFA] sm:inline">
               EchoSight
             </span>
           </button>
@@ -52,7 +52,7 @@ export default function Navbar({
                   key={id}
                   type="button"
                   onClick={() => onTabChange(id)}
-                  className={`relative flex h-full items-center px-3 text-[13px] font-medium transition ${
+                  className={`relative flex h-full items-center px-2.5 text-[13px] font-medium transition sm:px-3 ${
                     active ? 'text-[#FAFAFA]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
@@ -107,7 +107,7 @@ export default function Navbar({
               type="button"
               onClick={() => onExportCsv(activeJobId, activeJobLabel)}
               disabled={exporting}
-              className="btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs"
+              className="btn-secondary inline-flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-xs sm:px-3"
             >
               {exporting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
