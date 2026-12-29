@@ -1,23 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="18" fill="#0b0d17"/>
-  <rect x="1.5" y="1.5" width="61" height="61" rx="16.5" stroke="url(#rim)" stroke-width="2" opacity="0.7"/>
-  <circle cx="32" cy="32" r="18" stroke="url(#orb)" stroke-width="3" opacity="0.9"/>
-  <path d="M18 32c3.5-8 6.5-8 10 0s6.5 8 10 0 5.5-5 8 0" stroke="url(#wave)" stroke-width="3.2" stroke-linecap="round"/>
-  <defs>
-    <linearGradient id="rim" x1="0" y1="0" x2="64" y2="64">
-      <stop stop-color="#c4b5fd"/>
-      <stop offset="0.5" stop-color="#f9a8d4"/>
-      <stop offset="1" stop-color="#5eead4"/>
-    </linearGradient>
-    <linearGradient id="orb" x1="14" y1="14" x2="50" y2="50">
-      <stop stop-color="#a78bfa"/>
-      <stop offset="0.5" stop-color="#fb7185"/>
-      <stop offset="1" stop-color="#34d399"/>
-    </linearGradient>
-    <linearGradient id="wave" x1="18" y1="32" x2="46" y2="32">
-      <stop stop-color="#e0e7ff"/>
-      <stop offset="0.5" stop-color="#fbcfe8"/>
-      <stop offset="1" stop-color="#99f6e4"/>
-    </linearGradient>
-  </defs>
+  <rect width="64" height="64" rx="14" fill="#09090B"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>
+  <path d="M14 34h8l5-12 8 20 6-14 4 6h5" stroke="#FAFAFA" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
