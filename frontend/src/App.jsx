@@ -128,7 +128,7 @@ function EchoSightWorkspace({ notify }) {
 
   const handleOpenJob = async (jobId) => {
     setActiveTab('dashboard');
-    await executeAnalysis('Loading saved report from SQLite...', () => fetchJobById(jobId));
+    await executeAnalysis('Loading saved report...', () => fetchJobById(jobId));
   };
 
   const handleDeleteJob = async (jobId) => {
@@ -139,9 +139,9 @@ function EchoSightWorkspace({ notify }) {
       if (currentData?.job_id === jobId) {
         setCurrentData(null);
       }
-      notify({ type: 'info', text: 'Analysis job deleted.' });
+      notify({ type: 'info', text: 'Analysis record deleted.' });
     } catch (err) {
-      const msg = err.message || 'Failed to delete analysis job.';
+      const msg = err.message || 'Failed to delete analysis record.';
       setHistoryError(msg);
       notify({ type: 'error', text: msg });
     }
@@ -166,7 +166,7 @@ function EchoSightWorkspace({ notify }) {
       setModelMetrics(updated);
       notify({
         type: 'success',
-        text: `Model retrained (${Math.round(updated.accuracy * 100)}% Acc, ${Math.round(updated.f1_macro * 100)}% F1).`,
+        text: `Model retrained (${Math.round(updated.accuracy * 100)}% accuracy, ${Math.round(updated.f1_macro * 100)}% F1).`,
       });
     } catch (err) {
       notify({ type: 'error', text: err.message || 'Model retraining failed.' });
@@ -177,26 +177,22 @@ function EchoSightWorkspace({ notify }) {
 
   if (initializing) {
     return (
-      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-4">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#09090B]">
         <BrandMark size="lg" />
-        <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
-          <Loader2 className="h-4 w-4 animate-spin text-[#c4b5fd]" aria-hidden="true" />
-          Restoring EchoSight session...
+        <div className="flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FAFAFA]" aria-hidden="true" />
+          Restoring session...
         </div>
       </div>
     );
   }
 
   if (!isAuthenticated) {
-    return (
-      <div className="relative z-10">
-        <AuthPage apiOnline={apiOnline} modelMetrics={modelMetrics} />
-      </div>
-    );
+    return <AuthPage apiOnline={apiOnline} modelMetrics={modelMetrics} />;
   }
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-[#09090B]">
       <Navbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -223,30 +219,30 @@ function EchoSightWorkspace({ notify }) {
             error={error}
             onAnalyzeProduct={(url, maxItems) =>
               executeAnalysis(
-                'Reading product reviews & scoring mood...',
+                'Extracting product reviews and scoring polarity...',
                 () => analyzeProductUrl(url, maxItems),
                 'Product review analysis complete.'
               )
             }
             onAnalyzeSocial={(query, platform, maxItems) =>
               executeAnalysis(
-                `Scanning ${platform} posts for "${query}"...`,
+                `Analyzing ${platform} mentions for "${query}"...`,
                 () => analyzeSocialQuery(query, platform, maxItems),
-                `Analyzed ${platform} sentiment for "${query}".`
+                `Social analysis complete for "${query}".`
               )
             }
             onAnalyzeText={(title, texts) =>
               executeAnalysis(
-                'Running hybrid VADER + TF-IDF classification...',
+                'Scoring text batch with VADER + TF-IDF...',
                 () => analyzeRawText(title, texts),
                 'Text batch analyzed and saved.'
               )
             }
             onAnalyzeCsv={(file) =>
               executeAnalysis(
-                `Parsing ${file.name} & classifying rows...`,
+                `Parsing ${file.name} and classifying records...`,
                 () => analyzeCsvFile(file),
-                `Analyzed ${file.name} successfully.`
+                `CSV analysis complete for ${file.name}.`
               )
             }
           />
@@ -266,8 +262,8 @@ function EchoSightWorkspace({ notify }) {
         )}
       </AnimatePresence>
 
-      <footer className="mt-4 border-t border-white/[0.07] py-6 text-center text-xs text-slate-400">
-        EchoSight · FastAPI · JWT / scrypt · NLTK VADER + TF-IDF · SQLite3 · Three.js · Recharts
+      <footer className="mt-6 border-t border-white/[0.08] py-5 text-center text-xs text-[#71717A]">
+        EchoSight · Hybrid VADER + TF-IDF Sentiment Analytics · FastAPI · SQLite3 · React
       </footer>
     </div>
   );
@@ -284,11 +280,6 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="aurora-canvas" aria-hidden="true">
-        <div className="aurora-blob aurora-blob-1" />
-        <div className="aurora-blob aurora-blob-2" />
-        <div className="aurora-blob aurora-blob-3" />
-      </div>
       <LanguageProvider>
         <AuthProvider onNotify={notify}>
           <EchoSightWorkspace notify={notify} />
