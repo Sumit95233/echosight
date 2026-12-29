@@ -343,7 +343,7 @@ def scrape_product_reviews(
     seen: set[str] = set()
     visited_urls: set[str] = set()
     next_url: str | None = safe_url
-    deadline = time.monotonic() + 18.0
+    deadline = time.monotonic() + 10.0
     max_pages = 3 if cap > 30 else 2
 
     for _ in range(max_pages):
@@ -356,7 +356,7 @@ def scrape_product_reviews(
             response = requests.get(
                 next_url,
                 headers=headers,
-                timeout=min(settings.SCRAPE_TIMEOUT, 10),
+                timeout=min(settings.SCRAPE_TIMEOUT, 6),
                 allow_redirects=False,
             )
         except requests.RequestException:
