@@ -1,51 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useMotionValue, useSpring } from 'framer-motion';
 
 export default function AnimatedNumber({ value, decimals = 0, prefix = '', suffix = '' }) {
-  const numeric = Number(value) || 0;
-  const [display, setDisplay] = useState(numeric);
-  const prevRef = useRef(numeric);
+  const target = Number(value) || 0;
+  const mv = useMotionValue(target);
+  const spring = useSpring(mv, { stiffness: 110, damping: 20, mass: 0.7 });
+  const [display, setDisplay] = useState(target);
 
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
     if (prefersReduced) {
-      setDisplay(numeric);
-      prevRef.current = numeric;
-      return undefined;
+      mv.jump(target);
+      setDisplay(target);
+      return;
     }
+    mv.set(target);
+  }, [target, mv]);
 
-    const startVal = prevRef.current;
-    const delta = numeric - startVal;
-    const duration = 520;
-    const startTime = performance.now();
-    let frameId = 0;
-
-    const tick = (now) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / duration);
-      // Cubic ease-out
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(startVal + delta * eased);
-      if (progress < 1) {
-        frameId = requestAnimationFrame(tick);
-      } else {
-        prevRef.current = numeric;
-      }
-    };
-
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-  }, [numeric]);
+  useEffect(() => {
+    const unsub = spring.on('change', (latest) => {
+      setDisplay(latest);
+    });
+    return () => unsub();
+  }, [spring]);
 
   const formatted =
-    decimals > 0
-      ? display.toFixed(decimals)
-      : Math.round(display).toLocaleString();
+    decimals > 0 ? display.toFixed(decimals) : Math.round(display).toLocaleString();
 
   return (
-    <span className="tabular-nums">
+    <span className="font-mono tabular-nums">
       {prefix}
       {formatted}
       {suffix}
