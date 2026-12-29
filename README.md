@@ -26,6 +26,9 @@ Choose from **Product URL**, **Social Media**, **Paste Text**, or **Upload CSV**
 
 ![EchoSight Dashboard Hero](docs/screenshots/02-dashboard-hero.png)
 
+### 2b. Head-to-Head Compare Mode (`Product A vs Product B`)
+Pit any two **Product URLs**, **Social Topics**, **Raw Text batches**, or **Saved History Reports** side-by-side (parallel `POST /api/compare` with strict user isolation): instant **Winner Verdict**, **tug-of-war scorecard bars**, grouped Recharts comparison chart, **Where A Leads / Where B Leads** edges, shared strengths/risks, real evidence quotes, `Swap A ↔ B`, and one-click `Copy Summary`.
+
 ### 3. Smart Buyer Opinion — Should You Buy This? (Pros, Cons & Evidence)
 EchoSight goes beyond raw charts to help customers decide: it computes a **Buy / Signal Score (`0–100`)**, **Action Verdict** (`Buy` / `Consider` / `Wait` / `Skip`), sample **Reliability** badge, average star rating, distinct **Advantages & Disadvantages** mined from real buyer quotes, **Best For / Skip If** lists, and actionable **Before You Decide** tips.
 
@@ -247,7 +250,8 @@ echosight/
 │   │   │   ├── preprocess.py         # Negation-preserving NLTK cleaner & keyword extraction
 │   │   │   ├── train.py              # Stratified TF-IDF + LogisticRegression training
 │   │   │   ├── analyzer.py           # Vectorized hybrid batch inference & aggregation
-│   │   │   └── recommendation.py     # Buyer Verdict, pros/cons quotes, tips engine
+│   │   │   ├── recommendation.py     # Buyer Verdict, pros/cons quotes, tips engine
+│   │   │   └── compare.py            # Head-to-head Product/Topic winner & edge engine
 │   │   ├── schemas/                  # Pydantic v2 request/response contracts
 │   │   ├── scraper/
 │   │   │   ├── product_scraper.py    # SSRF-safe JSON-LD/DOM scraper + appliance/tech fallback
