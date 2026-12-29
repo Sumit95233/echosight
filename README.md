@@ -7,8 +7,9 @@
 ![React](https://img.shields.io/badge/React-18.3-FAF6F0?style=flat-square&logo=react&logoColor=0B0A09)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-E8B86D?style=flat-square&logo=fastapi&logoColor=0B0A09)
 ![scikit-learn](https://img.shields.io/badge/Hybrid_ML-90.0%25_Acc-2DD4A0?style=flat-square&logo=scikitlearn&logoColor=0B0A09)
-![SQLite](https://img.shields.io/badge/SQLite3-WAL_Mode-C88A3E?style=flat-square&logo=sqlite&logoColor=FAF6F0)
+![PostgreSQL](https://img.shields.io/badge/Neon_Postgres-SQLite3_Local-C88A3E?style=flat-square&logo=postgresql&logoColor=FAF6F0)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-3.4-F5D799?style=flat-square&logo=tailwindcss&logoColor=0B0A09)
+![CI Quality Gate](https://github.com/Sumit95233/echosight/actions/workflows/ci.yml/badge.svg)
 ![Uptime Monitor](https://github.com/Sumit95233/echosight/actions/workflows/keep-alive.yml/badge.svg)
 
 ---
@@ -241,7 +242,7 @@ echosight/
 │   ├── app/
 │   │   ├── api/routes.py             # Protected REST endpoints, shortfall notices, CSV export
 │   │   ├── auth/                     # scrypt hashing, PyJWT tokens, SQLite session guard
-│   │   ├── database/db.py            # SQLite3 WAL schema (users, sessions, jobs, items)
+│   │   ├── database/db.py            # Dual-engine Neon Postgres + SQLite3 WAL persistence
 │   │   ├── ml/
 │   │   │   ├── preprocess.py         # Negation-preserving NLTK cleaner & keyword extraction
 │   │   │   ├── train.py              # Stratified TF-IDF + LogisticRegression training
@@ -278,6 +279,7 @@ echosight/
 │       │   └── History.jsx           # Lazy-loaded saved jobs archive
 │       ├── services/api.js           # Axios client (45s timeout, JWT header, Blob CSV)
 │       └── App.jsx                   # Route lazy splitting & toast manager
+├── .github/workflows/ci.yml          # Automated backend ML/auth tests & frontend build CI
 ├── .github/workflows/keep-alive.yml  # Free 15-min uptime monitor & serverless keep-alive
 ├── docs/screenshots/                 # 8 Retina cropped screenshots powering this README
 ├── PROGRESS.md
@@ -290,11 +292,13 @@ echosight/
 ## Vercel Deployment Notes
 - Deployed as a unified **Vercel Services (Beta)** project ([`vercel.json`](vercel.json)) routing `/api/*`, `/docs`, `/openapi.json`, and `/redoc` to FastAPI (`backend/main.py`) and `/*` to the Vite SPA (`frontend/`).
 - Lightweight NLTK archives (`vader_lexicon.zip` + `stopwords.zip`, `125 KB` total) are bundled in `backend/nltk_data/` for fast cold starts (`~1.0 s`) with zero runtime network downloads.
-- On Vercel's read-only serverless filesystem, SQLite automatically uses `/tmp/echosight.db` with lazy idempotent schema initialization. **Note:** `/tmp` is ephemeral across cold starts — for permanent multi-user persistence across instances, connect a managed PostgreSQL database (e.g. Neon via Vercel Marketplace).
+- **Permanent Free Cloud Database (Neon Postgres):** Connected via Vercel Marketplace (`echosight-db`, region `iad1`, `free_v3` plan). Whenever `DATABASE_URL` / `POSTGRES_URL` is set, EchoSight automatically runs on **PostgreSQL (`psycopg3`)** with `pg_advisory_xact_lock` safe DDL, thread-local pooled socket reuse, and case-insensitive `LOWER(email)` uniqueness — so user accounts, reset links, sessions, and saved reports persist permanently across cold starts and deploys. Locally (when `DATABASE_URL` is unset), it seamlessly falls back to **SQLite3 WAL**.
+- **Security Headers & SEO:** `vercel.json` enforces `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`; `frontend/index.html`, `robots.txt`, and `sitemap.xml` ship OpenGraph/Twitter preview cards.
+- **CI Quality Gate:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) compiles backend code, validates ML accuracy (`>=85%`), runs full Auth/Forgot-Password/DB tests, and verifies `npm run build` on every push & PR.
 
 ### Always-Active Free Keep-Alive & Uptime Monitoring
 - **Frontend (24/7 CDN):** Vercel serves the Vite SPA globally with zero sleep downtime.
-- **Automated 15-Min Health Checks:** [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) pings `/`, `/api/health`, and `/api/auth/email-status` every 15 minutes for **free** (unlimited minutes on public GitHub repos; ~2,880 req/mo, **<0.3%** of Vercel Hobby limits), writes latency tables to GitHub Actions Step Summaries, and triggers email alerts if any check fails after 3 retries.
+- **Automated 15-Min Health Checks:** [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) pings `/`, `/api/health`, and `/api/auth/email-status` every 15 minutes for **free** (unlimited minutes on public GitHub repos; ~2,880 req/mo, **<0.3%** of Vercel Hobby limits), checks `database: postgres` without waking Neon compute unnecessarily (preserving free CU-hours; use `/api/health?check_db=1` for an active DB ping), writes latency tables to GitHub Actions Step Summaries, and triggers email alerts if any check fails after 3 retries.
 - **Custom Domain Override:** Set optional GitHub Repository Variable `APP_URL` to point the monitor at another domain.
 - **Optional 5-Min Strict Cron:** GitHub Actions `cron` can drift a few minutes under load; for exact 5-minute external monitoring, add `https://echosight-blue.vercel.app/api/health` on free **UptimeRobot** or **cron-job.org**.
 - **60-Day GitHub Note:** GitHub pauses scheduled workflows only if a repo has zero commits for 60 days — one click on *Enable workflow* restores it anytime.
