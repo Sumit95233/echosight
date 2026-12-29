@@ -7,6 +7,12 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Lock,
+  Mail,
+  Quote,
+  TrendingDown,
+  TrendingUp,
+  User,
   UserCheck,
 } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
@@ -15,31 +21,122 @@ import SentimentGlobe3D from '../components/SentimentGlobe3D';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
-const EQ_BARS = [
-  { h: 42, color: '#2DD4A0', delay: 0.0 },
-  { h: 78, color: '#2DD4A0', delay: 0.14 },
-  { h: 64, color: '#2DD4A0', delay: 0.28 },
-  { h: 94, color: '#2DD4A0', delay: 0.08 },
-  { h: 52, color: '#2DD4A0', delay: 0.36 },
-  { h: 84, color: '#2DD4A0', delay: 0.2 },
-  { h: 68, color: '#2DD4A0', delay: 0.44 },
-  { h: 48, color: '#E8B86D', delay: 0.18 },
-  { h: 72, color: '#E8B86D', delay: 0.34 },
-  { h: 90, color: '#F5D799', delay: 0.12 },
-  { h: 58, color: '#E8B86D', delay: 0.48 },
-  { h: 82, color: '#F5D799', delay: 0.24 },
-  { h: 66, color: '#E8B86D', delay: 0.06 },
-  { h: 44, color: '#E8B86D', delay: 0.4 },
-  { h: 76, color: '#F43F5E', delay: 0.16 },
-  { h: 54, color: '#F43F5E', delay: 0.32 },
-  { h: 88, color: '#F43F5E', delay: 0.22 },
-  { h: 46, color: '#F43F5E', delay: 0.46 },
+const PREVIEW_SCENARIOS = [
+  {
+    id: 'product',
+    tab: 'iPhone 16 Pro',
+    source: 'apple.com · Product Reviews',
+    count: '150 reviews',
+    score: '+42.5',
+    verdict: 'Strongly Positive',
+    tone: '#2DD4A0',
+    pos: 62,
+    neu: 19,
+    neg: 19,
+    drivers: [
+      { label: '+ battery', positive: true },
+      { label: '+ camera', positive: true },
+      { label: '- heating', positive: false },
+    ],
+    quote: 'Battery easily lasts all day and camera detail in low light is remarkable.',
+    emotion: 'Joy · 94%',
+    points: [28, 44, 38, 56, 52, 68, 64, 79, 74, 86],
+  },
+  {
+    id: 'social',
+    tab: '#AIJobs',
+    source: 'reddit.com · Social Discourse',
+    count: '120 posts',
+    score: '+18.0',
+    verdict: 'Mixed Signal',
+    tone: '#F5D799',
+    pos: 44,
+    neu: 30,
+    neg: 26,
+    drivers: [
+      { label: '+ remote', positive: true },
+      { label: '+ growth', positive: true },
+      { label: '- screening', positive: false },
+    ],
+    quote: 'Strong demand for applied ML engineers, though entry-level hiring feels selective.',
+    emotion: 'Trust · 81%',
+    points: [48, 42, 54, 46, 58, 50, 62, 55, 59, 61],
+  },
+  {
+    id: 'csv',
+    tab: 'CSV Batch',
+    source: 'q4_support.csv · Bulk Upload',
+    count: '1,000 rows',
+    score: '-12.5',
+    verdict: 'Needs Attention',
+    tone: '#F43F5E',
+    pos: 28,
+    neu: 31,
+    neg: 41,
+    drivers: [
+      { label: '- refund wait', positive: false },
+      { label: '- app crash', positive: false },
+      { label: '+ packaging', positive: true },
+    ],
+    quote: 'App froze twice after the patch and refund tickets are taking over a week.',
+    emotion: 'Frustration · 91%',
+    points: [62, 58, 52, 55, 44, 40, 46, 34, 30, 26],
+  },
 ];
+
+function MiniSparkline({ points, color, gradId }) {
+  const width = 186;
+  const height = 56;
+  const padX = 6;
+  const padY = 8;
+  const maxVal = Math.max(...points, 100);
+  const minVal = Math.min(...points, 10);
+  const range = Math.max(1, maxVal - minVal);
+
+  const coords = points.map((val, idx) => {
+    const x = padX + (idx / (points.length - 1)) * (width - padX * 2);
+    const y = padY + (1 - (val - minVal) / range) * (height - padY * 2);
+    return [x, y];
+  });
+
+  const linePath = coords
+    .map((pt, idx) => {
+      if (idx === 0) return `M ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`;
+      const prev = coords[idx - 1];
+      const cx = ((prev[0] + pt[0]) / 2).toFixed(1);
+      return `C ${cx} ${prev[1].toFixed(1)}, ${cx} ${pt[1].toFixed(1)}, ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`;
+    })
+    .join(' ');
+
+  const last = coords[coords.length - 1];
+  const areaPath = `${linePath} L ${last[0].toFixed(1)} ${height} L ${coords[0][0].toFixed(1)} ${height} Z`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="h-14 w-full overflow-visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.34" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.0" />
+        </linearGradient>
+      </defs>
+      <line x1="0" y1={height - 2} x2={width} y2={height - 2} stroke="rgba(250,246,240,0.08)" strokeDasharray="3 3" />
+      <path d={areaPath} fill={`url(#${gradId})`} />
+      <path d={linePath} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      <circle cx={last[0]} cy={last[1]} r="5" fill={color} opacity="0.24" />
+      <circle cx={last[0]} cy={last[1]} r="2.7" fill={color} />
+    </svg>
+  );
+}
 
 export default function AuthPage({ apiOnline, modelMetrics }) {
   const { login, signup, demoLogin, authBusy } = useAuth();
   const { t } = useLanguage();
   const [mode, setMode] = useState('login');
+  const [previewId, setPreviewId] = useState('product');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,6 +146,10 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
 
   const accuracyPct =
     modelMetrics?.accuracy != null ? `${Math.round(modelMetrics.accuracy * 100)}%` : '88%';
+
+  const activePreview =
+    PREVIEW_SCENARIOS.find((s) => s.id === previewId) || PREVIEW_SCENARIOS[0];
+  const isNegativePreview = activePreview.score.startsWith('-');
 
   const pwStrength =
     password.length === 0
@@ -111,80 +212,89 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#0B0A09]">
-      {/* Architectural top gold rail */}
-      <div className="hairline-gold fixed inset-x-0 top-0 z-30 h-[2px]" aria-hidden="true" />
+    <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-[#0B0A09]">
+      {/* Subtle architectural top gold hairline */}
+      <div className="hairline-gold fixed inset-x-0 top-0 z-30 h-[1.5px]" aria-hidden="true" />
 
-      {/* Full-bleed custom GLSL 3D Liquid-Gold Acoustic Silk Topography (NO orbits!) */}
+      {/* Full-bleed velvet GLSL 3D wave subtly tinted by the active preview scenario */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <SentimentGlobe3D
-          positiveRatio={0.56}
-          neutralRatio={0.26}
-          negativeRatio={0.18}
+          positiveRatio={activePreview.pos / 100}
+          neutralRatio={activePreview.neu / 100}
+          negativeRatio={activePreview.neg / 100}
           className="h-full w-full"
         />
       </div>
 
-      {/* Subtle top/left editorial scrim keeping copy ultra-crisp */}
+      {/* Editorial scrim keeping left typography razor-sharp and horizon warm */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(ellipse_62%_65%_at_22%_38%,rgba(11,10,9,0.82),transparent_74%),linear-gradient(180deg,rgba(11,10,9,0.72)_0%,transparent_24%,rgba(11,10,9,0.35)_100%)]"
+        className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(ellipse_56%_68%_at_22%_36%,rgba(11,10,9,0.92),rgba(11,10,9,0.45)_68%,transparent_90%),radial-gradient(ellipse_48%_56%_at_82%_52%,rgba(11,10,9,0.72),transparent_78%),linear-gradient(180deg,rgba(11,10,9,0.62)_0%,transparent_22%,rgba(11,10,9,0.48)_100%)]"
       />
 
-      {/* Top Architectural Bar with Live Signal Ticker */}
-      <header className="relative z-20 border-b border-[#E8B86D]/[0.14] bg-[#0B0A09]/55 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-8">
-          <div className="flex shrink-0 items-center gap-2.5">
-            <BrandMark size="sm" />
-            <span className="font-display text-sm font-bold tracking-tight text-[#FAF6F0]">EchoSight</span>
-            <span className="hidden rounded border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#F5D799] sm:inline">
+      {/* Floating transparent top rail (zero harsh header stripe cutting the canvas) */}
+      <header className="relative z-20 mx-auto flex h-14 w-full max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <BrandMark size="sm" />
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-[15px] font-bold tracking-tight text-[#FAF6F0]">
+              EchoSight
+            </span>
+            <span className="hidden font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#E8B86D]/80 sm:inline">
               Solaris
             </span>
           </div>
+        </div>
 
-          <div className="flex shrink-0 items-center gap-2 font-mono text-[10px]">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FAF6F0]/[0.1] bg-[#12100E]/80 px-2.5 py-1 text-[#A8A095]">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  apiOnline === null
-                    ? 'bg-[#E8B86D]'
-                    : apiOnline
-                      ? 'status-pulse bg-[#2DD4A0] shadow-[0_0_8px_rgba(45,212,160,0.9)]'
-                      : 'bg-[#F43F5E]'
-                }`}
-              />
-              {apiOnline === null ? t.apiSyncing : apiOnline ? t.apiLive : t.apiOffline}
-            </span>
-            <span className="hidden rounded-full border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-2.5 py-1 font-semibold text-[#F5D799] tabular-nums sm:inline">
-              ML {accuracyPct}
-            </span>
-          </div>
+        <div className="hidden items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A095]/85 md:flex">
+          <span>VADER + TF-IDF</span>
+          <span className="h-1 w-1 rounded-full bg-[#E8B86D]/45" aria-hidden="true" />
+          <span>Up to 200 items / scan</span>
+          <span className="h-1 w-1 rounded-full bg-[#E8B86D]/45" aria-hidden="true" />
+          <span>SQLite Archive</span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 font-mono text-[10px]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FAF6F0]/[0.1] bg-[#12100E]/75 px-2.5 py-1 text-[#C7BFB4] backdrop-blur-md">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                apiOnline === null
+                  ? 'bg-[#E8B86D]'
+                  : apiOnline
+                    ? 'bg-[#2DD4A0] shadow-[0_0_8px_rgba(45,212,160,0.85)]'
+                    : 'bg-[#F43F5E]'
+              }`}
+            />
+            {apiOnline === null ? t.apiSyncing : apiOnline ? t.apiLive : t.apiOffline}
+          </span>
+          <span className="hidden rounded-full border border-[#E8B86D]/30 bg-[#E8B86D]/[0.1] px-2.5 py-1 font-semibold tabular-nums text-[#F5D799] backdrop-blur-md sm:inline">
+            ML {accuracyPct}
+          </span>
         </div>
       </header>
 
       {/* Main Split Architectural Stage */}
-      <main className="relative z-10 mx-auto grid w-full max-w-[1320px] flex-1 grid-cols-1 items-center gap-8 px-4 py-6 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:py-4">
-        {/* Left: Editorial Headline + Live Breathing Acoustic Equalizer */}
-        <section className="hidden flex-col justify-between space-y-8 lg:col-span-7 lg:flex">
-          <div className="space-y-4">
+      <main className="relative z-10 mx-auto grid w-full max-w-[1320px] flex-1 grid-cols-1 items-center gap-8 px-5 pb-8 pt-2 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:py-4">
+        {/* Left: Editorial Hero + Interactive Signal Preview + Open Hairline Stats */}
+        <section className="hidden flex-col justify-center space-y-5 lg:col-span-7 lg:flex">
+          <div className="space-y-3">
             <motion.div
-              initial={{ opacity: 0, x: -12 }}
+              initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.35 }}
+              transition={{ duration: 0.32 }}
               className="flex items-center gap-3"
             >
-              <span className="h-px w-10 bg-gradient-to-r from-[#E8B86D] to-transparent" aria-hidden="true" />
+              <span className="h-px w-8 bg-gradient-to-r from-[#E8B86D] to-transparent" aria-hidden="true" />
               <span className="solaris-eyebrow">Real-Time Sentiment Intelligence</span>
             </motion.div>
 
-            {/* Word-level masked clip reveal headline */}
-            <h1 className="font-display text-[2.65rem] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#FAF6F0] xl:text-[3.2rem]">
+            <h1 className="font-display text-[2.55rem] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#FAF6F0] xl:text-[3.05rem]">
               <span className="block overflow-hidden">
                 <motion.span
                   className="block"
-                  initial={{ y: '105%' }}
+                  initial={{ y: '104%' }}
                   animate={{ y: 0 }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
                 >
                   Understand Every Voice.
                 </motion.span>
@@ -192,9 +302,9 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
               <span className="block overflow-hidden">
                 <motion.span
                   className="gold-gradient-text block"
-                  initial={{ y: '105%' }}
+                  initial={{ y: '104%' }}
                   animate={{ y: 0 }}
-                  transition={{ delay: 0.1, duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ delay: 0.08, duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
                 >
                   Act With Confidence.
                 </motion.span>
@@ -202,122 +312,266 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
             </h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.22, duration: 0.42 }}
-              className="max-w-lg text-[15px] leading-relaxed text-[#A8A095]"
+              transition={{ delay: 0.18, duration: 0.36 }}
+              className="max-w-[500px] text-[14.5px] leading-relaxed text-[#B5ADA2]"
             >
-              Decode product reviews, social chatter, and raw customer voices through hybrid VADER + TF-IDF intelligence and real-time 3D wave telemetry.
+              Score product reviews, social threads, raw text, and CSV exports in seconds—with instant polarity drivers, trends, and saved reports.
             </motion.p>
           </div>
 
-          {/* Sleek Live Breathing Acoustic Sentiment Equalizer Strip */}
+          {/* Interactive Bento Live Preview Card */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.45 }}
-            className="max-w-lg rounded-2xl border border-[#E8B86D]/[0.18] bg-[#12100E]/55 p-4 backdrop-blur-xl"
+            transition={{ delay: 0.24, duration: 0.42 }}
+            className="max-w-[560px] rounded-2xl border border-[#FAF6F0]/[0.09] border-t-[#F5D799]/25 bg-[#110F0D]/[0.82] p-4 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.92)] backdrop-blur-2xl"
           >
-            <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A095]">
-              <span>Live Polarity Spectrum</span>
-              <span className="text-[#F5D799]">Hybrid Engine · Active</span>
-            </div>
-            <div className="flex h-12 items-end justify-between gap-1.5" aria-hidden="true">
-              {EQ_BARS.map((bar, idx) => (
-                <span
-                  key={idx}
-                  className="flex-1 rounded-full"
-                  style={{
-                    height: `${bar.h}%`,
-                    backgroundColor: bar.color,
-                    animationDelay: `${bar.delay}s`,
-                    opacity: 0.88,
-                  }}
-                />
-              ))}
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-[#FAF6F0]/[0.07] pt-2.5 font-mono text-[10px]">
-              <span className="inline-flex items-center gap-1.5 text-[#2DD4A0]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2DD4A0]" /> Positive Signal
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[#F5D799]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E8B86D]" /> Neutral Balance
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[#F43F5E]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#F43F5E]" /> Negative Risk
-              </span>
-            </div>
-          </motion.div>
-        </section>
-
-        {/* Right: Auth Card with Rotating Conic Gold Border Beam */}
-        <motion.section
-          initial={{ opacity: 0, y: 20, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto w-full max-w-[430px] lg:col-span-5"
-        >
-          <div className="rounded-[1.2rem] border border-[#E8B86D]/25 bg-[#120F0C] shadow-[0_28px_72px_-24px_rgba(0,0,0,0.92)]">
-            <div className="relative z-10 rounded-[1.14rem] bg-gradient-to-b from-[#15120F]/95 to-[#0D0B09]/[0.97] p-6 backdrop-blur-2xl sm:p-7">
-              <div className="mb-4">
-                <div className="solaris-eyebrow mb-1">
-                  {mode === 'login' ? t.authCardLoginTag : t.authCardSignupTag}
-                </div>
-                <h2 className="font-display text-[1.7rem] font-bold leading-tight tracking-tight text-[#FAF6F0]">
-                  {mode === 'login' ? 'Enter Console' : 'Create Workspace'}
-                </h2>
-                <p className="mt-1 text-xs text-[#A8A095] sm:text-[13px]">
-                  {mode === 'login' ? t.authCardLoginSub : t.authCardSignupSub}
-                </p>
+            {/* Preview source switcher */}
+            <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-[#FAF6F0]/[0.07] pb-3">
+              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A095]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E8B86D]" aria-hidden="true" />
+                <span>Console Preview</span>
               </div>
-
-              <div
-                role="tablist"
-                aria-label="Authentication mode"
-                className="mb-5 grid grid-cols-2 border-b border-[#FAF6F0]/[0.1]"
-              >
-                {['login', 'signup'].map((tab) => {
-                  const active = mode === tab;
+              <div role="tablist" aria-label="Preview dataset" className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-[#090807]/85 p-0.5">
+                {PREVIEW_SCENARIOS.map((item) => {
+                  const active = item.id === activePreview.id;
                   return (
                     <button
-                      key={tab}
+                      key={item.id}
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => {
-                        setMode(tab);
-                        setError('');
-                      }}
-                      className={`relative py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition ${
-                        active ? 'text-[#F5D799]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
+                      onClick={() => setPreviewId(item.id)}
+                      className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                        active ? 'text-[#0B0A09]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
                       }`}
                     >
-                      {tab === 'login' ? t.tabLogin : t.tabSignup}
                       {active && (
                         <motion.span
-                          layoutId="solaris-auth-tab-beam"
-                          transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                          className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-gradient-to-r from-[#C87D32] via-[#F5D799] to-[#C87D32] shadow-[0_0_12px_rgba(232,184,109,0.9)]"
+                          layoutId="auth-preview-pill"
+                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                          className="absolute inset-0 -z-10 rounded-full bg-gradient-to-r from-[#F5D799] to-[#E8B86D]"
                         />
                       )}
+                      {item.tab}
                     </button>
                   );
                 })}
               </div>
+            </div>
 
-              <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-                <AnimatePresence initial={false} mode="wait">
-                  {mode === 'signup' && (
-                    <motion.div
-                      key="full-name-field"
-                      initial={{ opacity: 0, y: -6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.16 }}
-                    >
-                      <label htmlFor="auth-fullname" className="mb-1 block text-xs font-medium text-[#A8A095]">
-                        {t.fullNameLabel}
-                      </label>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activePreview.id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="space-y-3"
+              >
+                <div className="grid grid-cols-12 items-center gap-4">
+                  {/* Score + Sparkline */}
+                  <div className="col-span-6 space-y-1.5 pr-1">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#A8A095]">
+                      <span className="truncate">{activePreview.source}</span>
+                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#E8B86D]/90">
+                        {activePreview.count}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2.5">
+                      <span
+                        className="font-mono text-[28px] font-bold leading-none tabular-nums"
+                        style={{ color: activePreview.tone }}
+                      >
+                        {activePreview.score}
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-semibold"
+                        style={{ color: activePreview.tone }}
+                      >
+                        {isNegativePreview ? (
+                          <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        {activePreview.verdict}
+                      </span>
+                    </div>
+                    <MiniSparkline
+                      points={activePreview.points}
+                      color={activePreview.tone}
+                      gradId={`auth-spark-${activePreview.id}`}
+                    />
+                  </div>
+
+                  {/* Proportional bars + Drivers */}
+                  <div className="col-span-6 space-y-2.5 border-l border-[#FAF6F0]/[0.07] pl-4">
+                    {[
+                      { label: 'Positive', value: activePreview.pos, color: '#2DD4A0' },
+                      { label: 'Neutral', value: activePreview.neu, color: '#E8B86D' },
+                      { label: 'Negative', value: activePreview.neg, color: '#F43F5E' },
+                    ].map((row) => (
+                      <div key={row.label} className="space-y-1">
+                        <div className="flex items-center justify-between font-mono text-[10px]">
+                          <span className="text-[#A8A095]">{row.label}</span>
+                          <span className="font-semibold tabular-nums text-[#FAF6F0]">{row.value}%</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{ width: `${row.value}%`, backgroundColor: row.color }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {activePreview.drivers.map((drv) => (
+                        <span
+                          key={drv.label}
+                          className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium ${
+                            drv.positive
+                              ? 'border-[#2DD4A0]/30 bg-[#2DD4A0]/[0.1] text-[#2DD4A0]'
+                              : 'border-[#F43F5E]/30 bg-[#F43F5E]/[0.1] text-[#FDA4AF]'
+                          }`}
+                        >
+                          {drv.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Single classified quote row */}
+                <div className="flex items-start justify-between gap-3 rounded-xl border border-[#FAF6F0]/[0.06] bg-[#0A0908]/75 px-3 py-2">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <Quote className="mt-0.5 h-3 w-3 shrink-0 text-[#E8B86D]/75" aria-hidden="true" />
+                    <p className="line-clamp-1 text-xs text-[#D6CFC5]">{activePreview.quote}</p>
+                  </div>
+                  <span
+                    className="shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums"
+                    style={{
+                      color: activePreview.tone,
+                      borderColor: `${activePreview.tone}44`,
+                      backgroundColor: `${activePreview.tone}14`,
+                    }}
+                  >
+                    {activePreview.emotion}
+                  </span>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
+
+          {/* Open typographic hairline stats strip (zero boxy clutter) */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.34, duration: 0.38 }}
+            className="grid max-w-[560px] grid-cols-3 divide-x divide-[#FAF6F0]/[0.1] pt-1"
+          >
+            <div className="pr-5">
+              <div className="font-mono text-xl font-bold tabular-nums text-[#FAF6F0]">200</div>
+              <div className="mt-0.5 text-[11px] text-[#A8A095]">Max items per scan</div>
+            </div>
+            <div className="px-5">
+              <div className="font-mono text-xl font-bold tabular-nums text-[#F5D799]">{accuracyPct}</div>
+              <div className="mt-0.5 text-[11px] text-[#A8A095]">Hybrid ML accuracy</div>
+            </div>
+            <div className="pl-5">
+              <div className="font-mono text-xl font-bold tabular-nums text-[#2DD4A0]">4</div>
+              <div className="mt-0.5 text-[11px] text-[#A8A095]">Live & bulk pipelines</div>
+            </div>
+          </motion.div>
+        </section>
+
+        {/* Right: Elevated Luxury Auth Panel with subtle corner precision ticks */}
+        <motion.section
+          initial={{ opacity: 0, y: 16, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto w-full max-w-[424px] lg:col-span-5"
+        >
+          {/* Mobile-only compact editorial headline */}
+          <div className="mb-5 text-center lg:hidden">
+            <span className="solaris-eyebrow">Real-Time Sentiment Intelligence</span>
+            <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-[#FAF6F0]">
+              Understand Every Voice.{' '}
+              <span className="gold-gradient-text">Act With Confidence.</span>
+            </h1>
+          </div>
+
+          <div className="relative rounded-[1.2rem] border border-[#FAF6F0]/[0.1] border-t-[#F5D799]/40 bg-gradient-to-b from-[#15120F]/[0.90] to-[#0C0A08]/[0.95] p-6 shadow-[0_32px_88px_-24px_rgba(0,0,0,0.96),inset_0_1px_0_rgba(245,215,153,0.16)] backdrop-blur-2xl sm:p-7">
+            {/* Subtle Swiss precision corner ticks */}
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-2.5 w-2.5 border-l border-t border-[#E8B86D]/45" />
+            <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3 h-2.5 w-2.5 border-r border-t border-[#E8B86D]/45" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-[#E8B86D]/30" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#E8B86D]/30" />
+
+            <div className="mb-4">
+              <div className="solaris-eyebrow mb-1.5">
+                {mode === 'login' ? t.authCardLoginTag : t.authCardSignupTag}
+              </div>
+              <h2 className="font-display text-[1.65rem] font-bold leading-tight tracking-tight text-[#FAF6F0]">
+                {mode === 'login' ? 'Welcome back' : 'Create your workspace'}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#A8A095] sm:text-[13px]">
+                {mode === 'login'
+                  ? 'Sign in to access your saved analyses and exports.'
+                  : 'Start analyzing reviews and social feeds in seconds.'}
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Authentication mode"
+              className="mb-4 grid grid-cols-2 border-b border-[#FAF6F0]/[0.09]"
+            >
+              {['login', 'signup'].map((tab) => {
+                const active = mode === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setMode(tab);
+                      setError('');
+                    }}
+                    className={`relative py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                      active ? 'text-[#F5D799]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
+                    }`}
+                  >
+                    {tab === 'login' ? t.tabLogin : t.tabSignup}
+                    {active && (
+                      <motion.span
+                        layoutId="solaris-auth-tab-beam"
+                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                        className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-gradient-to-r from-[#C87D32] via-[#F5D799] to-[#C87D32] shadow-[0_0_10px_rgba(232,184,109,0.75)]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+              <AnimatePresence initial={false} mode="wait">
+                {mode === 'signup' && (
+                  <motion.div
+                    key="full-name-field"
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    <label htmlFor="auth-fullname" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                      {t.fullNameLabel}
+                    </label>
+                    <div className="relative">
+                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
                       <input
                         id="auth-fullname"
                         type="text"
@@ -326,16 +580,19 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                         onChange={(e) => setFullName(e.target.value)}
                         disabled={authBusy}
                         placeholder={t.fullNamePlaceholder}
-                        className="solaris-input h-10 w-full px-3.5 text-sm"
+                        className="solaris-input h-10 w-full pl-9 pr-3.5 text-sm"
                       />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-                <div>
-                  <label htmlFor="auth-email" className="mb-1 block text-xs font-medium text-[#A8A095]">
-                    {t.emailLabel}
-                  </label>
+              <div>
+                <label htmlFor="auth-email" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                  {t.emailLabel}
+                </label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
                   <input
                     id="auth-email"
                     type="email"
@@ -344,103 +601,105 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={authBusy}
                     placeholder={t.emailPlaceholder}
-                    className="solaris-input h-10 w-full px-3.5 text-sm"
+                    className="solaris-input h-10 w-full pl-9 pr-3.5 text-sm"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label htmlFor="auth-password" className="mb-1 block text-xs font-medium text-[#A8A095]">
-                    {t.passwordLabel}
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="auth-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={authBusy}
-                      placeholder={mode === 'signup' ? t.passwordPlaceholderSignup : t.passwordPlaceholderLogin}
-                      className="solaris-input h-10 w-full pl-3.5 pr-10 text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A8A095] transition hover:text-[#F5D799]"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                    </button>
-                  </div>
-
-                  {mode === 'signup' && password.length > 0 && (
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="flex flex-1 gap-1">
-                        {[1, 2, 3].map((lvl) => (
-                          <div
-                            key={lvl}
-                            className={`h-1 flex-1 rounded-full transition ${
-                              pwStrength >= lvl
-                                ? pwStrength === 1
-                                  ? 'bg-[#F43F5E]'
-                                  : pwStrength === 2
-                                    ? 'bg-[#E8B86D]'
-                                    : 'bg-[#2DD4A0]'
-                                : 'bg-white/10'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <span className="font-mono text-[10px] text-[#A8A095]">
-                        {pwStrength === 1 ? t.pwWeak : pwStrength === 2 ? t.pwFair : t.pwStrong}
-                      </span>
-                    </div>
-                  )}
+              <div>
+                <label htmlFor="auth-password" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                  {t.passwordLabel}
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={authBusy}
+                    placeholder={mode === 'signup' ? t.passwordPlaceholderSignup : t.passwordPlaceholderLogin}
+                    className="solaris-input h-10 w-full pl-9 pr-10 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A8A095] transition hover:text-[#F5D799]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                  </button>
                 </div>
 
-                {error && (
-                  <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3 py-2 text-xs text-rose-100">
-                    {error}
+                {mode === 'signup' && password.length > 0 && (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="flex flex-1 gap-1">
+                      {[1, 2, 3].map((lvl) => (
+                        <div
+                          key={lvl}
+                          className={`h-1 flex-1 rounded-full transition ${
+                            pwStrength >= lvl
+                              ? pwStrength === 1
+                                ? 'bg-[#F43F5E]'
+                                : pwStrength === 2
+                                  ? 'bg-[#E8B86D]'
+                                  : 'bg-[#2DD4A0]'
+                              : 'bg-white/10'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="font-mono text-[10px] text-[#A8A095]">
+                      {pwStrength === 1 ? t.pwWeak : pwStrength === 2 ? t.pwFair : t.pwStrong}
+                    </span>
                   </div>
                 )}
-
-                <MagneticButton
-                  type="submit"
-                  disabled={authBusy}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm tracking-wide"
-                >
-                  {authBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-                  {mode === 'login' ? 'Enter Console' : 'Create Workspace'}
-                </MagneticButton>
-              </form>
-
-              <div className="my-4 flex items-center gap-3">
-                <span className="h-px flex-1 bg-[#FAF6F0]/[0.09]" />
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#A8A095]">or</span>
-                <span className="h-px flex-1 bg-[#FAF6F0]/[0.09]" />
               </div>
+
+              {error && (
+                <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3 py-2 text-xs text-rose-100">
+                  {error}
+                </div>
+              )}
 
               <MagneticButton
-                variant="secondary"
+                type="submit"
                 disabled={authBusy}
-                onClick={handleDemo}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-sm"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm tracking-wide"
               >
-                {authBusy ? <Loader2 className="h-4 w-4 animate-spin text-[#E8B86D]" aria-hidden="true" /> : <UserCheck className="h-4 w-4 text-[#E8B86D]" aria-hidden="true" />}
-                {t.demoBtn}
+                {authBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                <span>{mode === 'login' ? 'Sign In to Workspace' : 'Create Account'}</span>
+                {!authBusy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </MagneticButton>
+            </form>
 
-              <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-[#E8B86D]/15 bg-[#090807]/85 px-3 py-2 font-mono text-[10px] text-[#A8A095]">
-                <span className="truncate">demo@echosight.ai · EchoSight@2026!</span>
-                <button
-                  type="button"
-                  onClick={handleCopyCreds}
-                  className="inline-flex shrink-0 items-center gap-1 rounded border border-[#E8B86D]/25 bg-[#E8B86D]/10 px-2 py-0.5 text-[10px] font-semibold text-[#F5D799] transition hover:bg-[#E8B86D]/20"
-                >
-                  {copied ? <Check className="h-3 w-3 text-[#2DD4A0]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
-                  {copied ? t.copiedCreds : t.copyCreds}
-                </button>
-              </div>
+            <div className="my-4 flex items-center gap-3">
+              <span className="h-px flex-1 bg-[#FAF6F0]/[0.08]" />
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E867B]">or</span>
+              <span className="h-px flex-1 bg-[#FAF6F0]/[0.08]" />
+            </div>
+
+            <MagneticButton
+              variant="secondary"
+              disabled={authBusy}
+              onClick={handleDemo}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-sm"
+            >
+              {authBusy ? <Loader2 className="h-4 w-4 animate-spin text-[#E8B86D]" aria-hidden="true" /> : <UserCheck className="h-4 w-4 text-[#E8B86D]" aria-hidden="true" />}
+              {t.demoBtn}
+            </MagneticButton>
+
+            <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-[#E8B86D]/[0.16] bg-[#090807]/85 px-3 py-2 font-mono text-[10px] text-[#A8A095]">
+              <span className="truncate">demo@echosight.ai · EchoSight@2026!</span>
+              <button
+                type="button"
+                onClick={handleCopyCreds}
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-[#E8B86D]/25 bg-[#E8B86D]/[0.1] px-2 py-0.5 text-[10px] font-semibold text-[#F5D799] transition hover:bg-[#E8B86D]/20"
+              >
+                {copied ? <Check className="h-3 w-3 text-[#2DD4A0]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+                {copied ? t.copiedCreds : t.copyCreds}
+              </button>
             </div>
           </div>
         </motion.section>
