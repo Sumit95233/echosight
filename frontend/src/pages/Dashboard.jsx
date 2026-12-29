@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Orbit, Sparkles } from 'lucide-react';
+import { AlertCircle, BarChart3, Sparkles } from 'lucide-react';
 import KeywordChart from '../components/KeywordChart';
 import KpiCards from '../components/KpiCards';
 import ReviewsTable from '../components/ReviewsTable';
@@ -113,11 +113,11 @@ export default function Dashboard({
       {!loading && !data && (
         <section className="solaris-glass flex flex-col items-center justify-center px-6 py-16 text-center">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8B86D]/30 bg-[#E8B86D]/10 text-[#F5D799]">
-            <Orbit className="h-6 w-6" aria-hidden="true" />
+            <BarChart3 className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="font-display text-xl font-bold text-[#FAF6F0]">Ready for Signal Ingestion</h2>
           <p className="mt-1.5 max-w-md text-sm text-[#A8A095]">
-            Select a preset or submit a product URL, social query, text batch, or CSV file above to render the 3D sentiment telemetry.
+            Select a preset or submit a product URL, social query, text batch, or CSV file above to generate sentiment insights, trend charts, and keyword drivers.
           </p>
         </section>
       )}
