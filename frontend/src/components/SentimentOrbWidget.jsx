@@ -61,8 +61,7 @@ export default function SentimentOrbWidget({ data, onNotify }) {
       `Overall Mood: ${verdict} (Score: ${net > 0 ? '+' : ''}${net})`,
       `Total Checked: ${k.total_items} | Happy: ${k.positive_pct}% (${k.positive_count}) | Okay: ${k.neutral_pct}% (${k.neutral_count}) | Unhappy: ${k.negative_pct}% (${k.negative_count})`,
       `Main Feeling: ${dominantEmotion}`,
-    ].join('
-');
+    ].join('\n');
     try {
       await navigator.clipboard.writeText(summary);
       setCopied(true);
