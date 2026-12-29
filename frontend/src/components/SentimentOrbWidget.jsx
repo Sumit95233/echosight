@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Copy, Radio } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { formatSourceLabel } from '../utils/format';
 import AnimatedNumber from './AnimatedNumber';
-import Scene3D from './Scene3D';
 
 export default function SentimentOrbWidget({ data, onNotify }) {
   const { t } = useLanguage();
@@ -13,19 +12,11 @@ export default function SentimentOrbWidget({ data, onNotify }) {
   if (!data) return null;
 
   const net = Number(data.kpis?.net_sentiment_score ?? 0);
+  const avgCompound = Number(data.kpis?.avg_compound ?? 0);
   const badgeMap = {
-    live: {
-      label: t.modeLive,
-      cls: 'border-[#34d399]/35 bg-[#34d399]/12 text-[#6ee7b7]',
-    },
-    fallback_demo: {
-      label: t.modeDemo,
-      cls: 'border-[#fbbf24]/35 bg-[#fbbf24]/12 text-[#fde68a]',
-    },
-    direct: {
-      label: t.modeDirect,
-      cls: 'border-[#a78bfa]/35 bg-[#a78bfa]/14 text-[#ddd6fe]',
-    },
+    live: { label: t.modeLive, dot: 'bg-[#10B981]', cls: 'text-[#10B981] border-[#10B981]/25 bg-[#10B981]/10' },
+    fallback_demo: { label: t.modeDemo, dot: 'bg-[#F59E0B]', cls: 'text-[#F59E0B] border-[#F59E0B]/25 bg-[#F59E0B]/10' },
+    direct: { label: t.modeDirect, dot: 'bg-[#A1A1AA]', cls: 'text-[#FAFAFA] border-white/[0.12] bg-white/[0.04]' },
   };
   const badge = badgeMap[data.scrape_mode] || badgeMap.direct;
 
@@ -46,21 +37,15 @@ export default function SentimentOrbWidget({ data, onNotify }) {
             : t.verdictNeutral;
 
   const toneColor =
-    net >= 8 ? 'text-[#6ee7b7]' : net <= -8 ? 'text-[#fda4af]' : 'text-[#fde68a]';
-  const glowTint =
-    net >= 8
-      ? 'radial-gradient(circle at 75% 50%, rgba(52,211,153,0.16), transparent 58%)'
-      : net <= -8
-        ? 'radial-gradient(circle at 75% 50%, rgba(251,113,133,0.16), transparent 58%)'
-        : 'radial-gradient(circle at 75% 50%, rgba(167,139,250,0.18), transparent 58%)';
+    net >= 8 ? 'text-[#10B981]' : net <= -8 ? 'text-[#F43F5E]' : 'text-[#F59E0B]';
 
   const handleCopySummary = async () => {
     const k = data.kpis || {};
     const summary = [
       `EchoSight Report: ${formatSourceLabel(data.source_label)}`,
-      `Overall Mood: ${verdict} (Score: ${net > 0 ? '+' : ''}${net})`,
-      `Total Checked: ${k.total_items} | Happy: ${k.positive_pct}% (${k.positive_count}) | Okay: ${k.neutral_pct}% (${k.neutral_count}) | Unhappy: ${k.negative_pct}% (${k.negative_count})`,
-      `Main Feeling: ${dominantEmotion}`,
+      `Signal: ${verdict} (Net Sentiment Score: ${net > 0 ? '+' : ''}${net})`,
+      `Total: ${k.total_items} | Positive: ${k.positive_pct}% (${k.positive_count}) | Neutral: ${k.neutral_pct}% (${k.neutral_count}) | Negative: ${k.negative_pct}% (${k.negative_count})`,
+      `Dominant Emotion: ${dominantEmotion} | Avg Compound: ${avgCompound.toFixed(2)}`,
     ].join('\n');
     try {
       await navigator.clipboard.writeText(summary);
@@ -74,68 +59,56 @@ export default function SentimentOrbWidget({ data, onNotify }) {
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-      style={{ backgroundImage: glowTint }}
-      className="glass-panel relative overflow-hidden p-6 sm:p-7"
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      className="saas-card flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center"
     >
-      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="eyebrow-soft text-[#ddd6fe]">{t.activeTag}</span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}
-            >
-              <Radio className="h-3 w-3" aria-hidden="true" />
-              {badge.label}
-            </span>
-          </div>
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="saas-label">{t.activeTag}</span>
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
+            {badge.label}
+          </span>
+        </div>
+        <h2
+          title={data.source_label}
+          className="truncate text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl"
+        >
+          {formatSourceLabel(data.source_label)}
+        </h2>
+        <p className="text-[13px] text-[#A1A1AA]">
+          {t.verdictLabel}: <span className={`font-medium ${toneColor}`}>{verdict}</span>
+        </p>
+      </div>
 
-          <div>
-            <p
-              title={data.source_label}
-              className="truncate text-sm font-medium text-slate-300 sm:text-[15px]"
-            >
-              {formatSourceLabel(data.source_label)}
-            </p>
-            <h2
-              className={`mt-1 font-serif text-4xl font-normal italic leading-[1.06] tracking-[-0.01em] sm:text-5xl ${toneColor}`}
-            >
-              {verdict}
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-t border-white/[0.09] pt-4">
-            <div>
-              <div className="eyebrow-soft mb-1">{t.netScoreLabel}</div>
-              <div className={`font-mono text-3xl font-bold leading-none tabular-nums ${toneColor}`}>
-                <AnimatedNumber value={net} decimals={1} prefix={net > 0 ? '+' : ''} />
-              </div>
-            </div>
-            <div>
-              <div className="eyebrow-soft mb-1">{t.topEmotionLabel}</div>
-              <div className="text-base font-semibold text-white">{dominantEmotion}</div>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopySummary}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.15] bg-white/[0.07] px-4 py-2 text-xs font-semibold text-slate-100 backdrop-blur-md transition hover:border-[#c4b5fd]/55 hover:bg-white/[0.12] hover:text-white"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-[#34d399]" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-[#c4b5fd]" aria-hidden="true" />
-              )}
-              {copied ? t.copiedCreds : t.copySummary}
-            </button>
+      <div className="flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-white/[0.08] pt-4 lg:border-t-0 lg:pt-0">
+        <div>
+          <div className="text-[11px] font-medium text-[#A1A1AA]">{t.netScoreLabel}</div>
+          <div className={`text-2xl font-semibold tracking-tight tabular-nums ${toneColor}`}>
+            <AnimatedNumber value={net} decimals={1} prefix={net > 0 ? '+' : ''} />
           </div>
         </div>
-
-        {/* Borderless floating 3D liquid glass orb */}
-        <div className="relative -my-2 h-48 w-full sm:h-52 lg:col-span-5">
-          <Scene3D sentimentScore={net} variant="orb" className="h-full w-full" />
+        <div>
+          <div className="text-[11px] font-medium text-[#A1A1AA]">{t.avgCompoundLabel}</div>
+          <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#FAFAFA]">
+            {avgCompound > 0 ? '+' : ''}
+            {avgCompound.toFixed(2)}
+          </div>
         </div>
+        <div>
+          <div className="text-[11px] font-medium text-[#A1A1AA]">{t.topEmotionLabel}</div>
+          <div className="text-sm font-medium text-[#FAFAFA]">{dominantEmotion}</div>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopySummary}
+          className="btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs"
+        >
+          {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />}
+          {copied ? t.copiedCreds : t.copySummary}
+        </button>
       </div>
     </motion.section>
   );
