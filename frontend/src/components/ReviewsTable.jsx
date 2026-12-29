@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Search, Star, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 const PAGE_SIZE = 10;
 const SENTIMENT_BADGE = {
-  Positive: 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/25',
-  Neutral: 'bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/25',
-  Negative: 'bg-[#F43F5E]/10 text-[#F43F5E] border-[#F43F5E]/25',
+  Positive: 'bg-[#10B981]/12 text-[#6EE7B7] border-[#10B981]/30',
+  Neutral: 'bg-[#06B6D4]/12 text-[#67E8F9] border-[#06B6D4]/30',
+  Negative: 'bg-[#F43F5E]/12 text-[#FDA4AF] border-[#F43F5E]/30',
 };
 const CONF_BAR = {
-  Positive: 'bg-[#10B981]',
-  Neutral: 'bg-[#F59E0B]',
-  Negative: 'bg-[#F43F5E]',
+  Positive: 'bg-gradient-to-r from-[#10B981] to-[#34D399]',
+  Neutral: 'bg-gradient-to-r from-[#06B6D4] to-[#67E8F9]',
+  Negative: 'bg-gradient-to-r from-[#E11D48] to-[#FB7185]',
 };
 
 export default function ReviewsTable({ items, externalKeyword, onClearKeyword }) {
@@ -62,33 +63,33 @@ export default function ReviewsTable({ items, externalKeyword, onClearKeyword })
   const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <section className="saas-card overflow-hidden">
+    <section className="cyber-glass overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] p-5">
         <div>
-          <div className="saas-label mb-1">{t.tblTag}</div>
-          <h2 className="text-base font-semibold tracking-tight text-[#FAFAFA]">{t.tblTitle}</h2>
-          <p className="text-xs tabular-nums text-[#A1A1AA]">
+          <div className="cyber-eyebrow mb-1">{t.tblTag}</div>
+          <h2 className="font-display text-lg font-bold tracking-tight text-white">{t.tblTitle}</h2>
+          <p className="font-mono text-xs tabular-nums text-slate-400">
             {t.tblShowing} {filtered.length} {t.tblOf} {rows.length}
           </p>
         </div>
         {externalKeyword && (
-          <button type="button" onClick={onClearKeyword} className="btn-secondary inline-flex h-7 items-center gap-1.5 px-3 text-xs">
-            Filter: {externalKeyword} <X className="h-3 w-3" />
+          <button type="button" onClick={onClearKeyword} className="inline-flex items-center gap-1.5 rounded-full border border-[#06B6D4]/45 bg-[#06B6D4]/15 px-3 py-1 font-mono text-xs font-semibold text-[#67E8F9] transition hover:bg-[#06B6D4]/25">
+            {externalKeyword} <X className="h-3 w-3" />
           </button>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0D0D0F] px-5 py-3">
-        <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#09090B] p-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#030712]/55 px-5 py-3">
+        <div className="inline-flex rounded-full border border-white/[0.08] bg-[#030712]/80 p-0.5">
           {filters.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               onClick={() => setSentimentFilter(id)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                 sentimentFilter === id
-                  ? 'bg-[#18181B] text-[#FAFAFA]'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'bg-gradient-to-r from-[#10B981] to-[#06B6D4] text-[#030712]'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               {label}
@@ -97,26 +98,26 @@ export default function ReviewsTable({ items, externalKeyword, onClearKeyword })
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]" aria-hidden="true" />
-            <input type="search" aria-label={t.tblSearch} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.tblSearch} className="saas-input h-8 w-56 pl-8 pr-3 text-xs" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input type="search" aria-label={t.tblSearch} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.tblSearch} className="cyber-input h-9 w-56 pl-8 pr-3 text-xs" />
           </div>
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort records" className="saas-input h-8 px-2.5 text-xs">
-            <option value="newest" className="bg-[#111113] text-[#FAFAFA]">{t.sortNewest}</option>
-            <option value="confidence" className="bg-[#111113] text-[#FAFAFA]">{t.sortConf}</option>
-            <option value="most_positive" className="bg-[#111113] text-[#FAFAFA]">{t.sortPos}</option>
-            <option value="most_negative" className="bg-[#111113] text-[#FAFAFA]">{t.sortNeg}</option>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort records" className="cyber-input h-9 px-2.5 text-xs">
+            <option value="newest" className="bg-[#050816] text-slate-100">{t.sortNewest}</option>
+            <option value="confidence" className="bg-[#050816] text-slate-100">{t.sortConf}</option>
+            <option value="most_positive" className="bg-[#050816] text-slate-100">{t.sortPos}</option>
+            <option value="most_negative" className="bg-[#050816] text-slate-100">{t.sortNeg}</option>
           </select>
         </div>
       </div>
 
       {pageRows.length === 0 ? (
-        <div className="py-12 text-center text-sm text-[#A1A1AA]">No records match the active filters.</div>
+        <div className="py-12 text-center text-sm text-slate-400">No records match your filter criteria.</div>
       ) : (
         <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-white/[0.08] text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <tr className="border-b border-white/[0.08] font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                   <th className="py-3 pl-5 pr-4">{t.colAuthor}</th>
                   <th className="py-3 pr-4">{t.colText}</th>
                   <th className="py-3 pr-4">{t.colMood}</th>
@@ -129,25 +130,31 @@ export default function ReviewsTable({ items, externalKeyword, onClearKeyword })
                 {pageRows.map((item, idx) => {
                   const confPct = Math.round(Number(item.confidence || 0) * 100);
                   const compound = Number(item.vader_compound || 0);
-                  const compColor = compound >= 0.05 ? 'text-[#10B981]' : compound <= -0.05 ? 'text-[#F43F5E]' : 'text-[#A1A1AA]';
+                  const compColor = compound >= 0.05 ? 'text-[#10B981]' : compound <= -0.05 ? 'text-[#F43F5E]' : 'text-[#06B6D4]';
                   return (
-                    <tr key={item.id ?? `${safePage}-${idx}`} className="transition-colors hover:bg-white/[0.025]">
+                    <motion.tr
+                      key={item.id ?? `${safePage}-${idx}`}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: Math.min(idx * 0.025, 0.2), duration: 0.2 }}
+                      className="border-l-2 border-l-transparent transition hover:border-l-[#06B6D4] hover:bg-white/[0.03]"
+                    >
                       <td className="whitespace-nowrap py-3.5 pl-5 pr-4 align-top">
-                        <div className="text-[13px] font-medium text-[#FAFAFA]">{item.author || 'Anonymous'}</div>
-                        <div className="mt-0.5 text-[11px] tabular-nums text-[#A1A1AA]">{item.item_date}</div>
+                        <div className="text-[13px] font-semibold text-white">{item.author || 'Anonymous'}</div>
+                        <div className="mt-0.5 font-mono text-[11px] tabular-nums text-slate-400">{item.item_date}</div>
                         {item.rating != null && (
-                          <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-[#F59E0B]">
+                          <div className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#F59E0B]">
                             <Star className="h-3 w-3 fill-[#F59E0B]" aria-hidden="true" />
                             {item.rating}
                           </div>
                         )}
                       </td>
                       <td className="max-w-lg py-3.5 pr-4 align-top">
-                        <p className="text-[13px] leading-relaxed text-[#E4E4E7]">{item.raw_text}</p>
+                        <p className="text-[13px] leading-relaxed text-slate-200">{item.raw_text}</p>
                         {(item.keywords || []).length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {item.keywords.slice(0, 5).map((kw) => (
-                              <span key={kw} className="rounded border border-white/[0.08] bg-[#09090B] px-1.5 py-0.5 text-[11px] text-[#A1A1AA]">
+                              <span key={kw} className="rounded border border-white/[0.08] bg-[#030712]/80 px-1.5 py-0.5 font-mono text-[10px] text-[#67E8F9]">
                                 {kw}
                               </span>
                             ))}
@@ -155,35 +162,33 @@ export default function ReviewsTable({ items, externalKeyword, onClearKeyword })
                         )}
                       </td>
                       <td className="whitespace-nowrap py-3.5 pr-4 align-top">
-                        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${SENTIMENT_BADGE[item.sentiment] || SENTIMENT_BADGE.Neutral}`}>
+                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${SENTIMENT_BADGE[item.sentiment] || SENTIMENT_BADGE.Neutral}`}>
                           {t.moodMap[item.sentiment] || item.sentiment}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap py-3.5 pr-4 align-top">
-                        <span className="text-xs text-[#A1A1AA]">
-                          {t.emotionMap[item.emotion_tag] || item.emotion_tag}
-                        </span>
+                      <td className="whitespace-nowrap py-3.5 pr-4 align-top text-xs text-slate-300">
+                        {t.emotionMap[item.emotion_tag] || item.emotion_tag}
                       </td>
                       <td className="w-28 py-3.5 pr-4 align-top">
-                        <div className="text-xs font-medium tabular-nums text-[#FAFAFA]">{confPct}%</div>
-                        <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                          <div className={`h-full rounded-full ${CONF_BAR[item.sentiment] || 'bg-[#A1A1AA]'}`} style={{ width: `${confPct}%` }} />
+                        <div className="font-mono text-xs font-semibold tabular-nums text-white">{confPct}%</div>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                          <div className={`h-full rounded-full ${CONF_BAR[item.sentiment] || 'bg-[#06B6D4]'}`} style={{ width: `${confPct}%` }} />
                         </div>
                       </td>
-                      <td className={`whitespace-nowrap py-3.5 pr-5 text-right align-top text-xs font-medium tabular-nums ${compColor}`}>
+                      <td className={`whitespace-nowrap py-3.5 pr-5 text-right align-top font-mono text-xs font-bold tabular-nums ${compColor}`}>
                         {compound > 0 ? '+' : ''}{compound.toFixed(2)}
                       </td>
-                    </tr>
+                    </motion.tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-5 py-3 text-xs text-[#A1A1AA]">
-            <span className="tabular-nums">Page {safePage} of {totalPages}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-5 py-3 text-xs text-slate-400">
+            <span className="font-mono tabular-nums">Page {safePage} / {totalPages}</span>
             <div className="flex items-center gap-2">
-              <button type="button" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="btn-secondary inline-flex h-7 items-center gap-1 px-2.5 text-xs"><ChevronLeft className="h-3.5 w-3.5" /> {t.prev}</button>
-              <button type="button" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="btn-secondary inline-flex h-7 items-center gap-1 px-2.5 text-xs">{t.next} <ChevronRight className="h-3.5 w-3.5" /></button>
+              <button type="button" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="btn-cyber-secondary inline-flex h-8 items-center gap-1 px-3 text-xs"><ChevronLeft className="h-3.5 w-3.5" /> {t.prev}</button>
+              <button type="button" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="btn-cyber-secondary inline-flex h-8 items-center gap-1 px-3 text-xs">{t.next} <ChevronRight className="h-3.5 w-3.5" /></button>
             </div>
           </div>
         </>
