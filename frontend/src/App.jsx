@@ -187,7 +187,7 @@ function EchoSightWorkspace({ notify }) {
         <BrandMark size="lg" />
         <div className="flex items-center gap-2 font-mono text-xs text-[#D6CFC5]">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E8B86D]" aria-hidden="true" />
-          Initializing Solaris 3D engine...
+          Initializing EchoSight workspace...
         </div>
       </div>
     );
