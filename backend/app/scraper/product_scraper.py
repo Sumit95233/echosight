@@ -300,7 +300,7 @@ def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, A
     contexts = (
         "Tested heavily over the past week.",
         "Verified purchase for home office use.",
-        "Bought as a gift and used daily.",
+        "Used regularly over the past week.",
         "Ordered during the seasonal sale.",
         "Replaced my two-year-old unit with this one.",
         "Using it alongside my regular daily setup.",
