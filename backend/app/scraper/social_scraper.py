@@ -39,7 +39,7 @@ def _fetch_reddit_live(query: str, max_items: int) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     seen: set[str] = set()
     after_token: str | None = None
-    deadline = time.monotonic() + 20.0
+    deadline = time.monotonic() + 12.0
     max_pages = 3
 
     for page_idx in range(max_pages):
@@ -60,7 +60,7 @@ def _fetch_reddit_live(query: str, max_items: int) -> list[dict[str, Any]]:
                 url,
                 params=params,
                 headers=headers,
-                timeout=min(settings.SCRAPE_TIMEOUT, 12),
+                timeout=min(settings.SCRAPE_TIMEOUT, 7),
             )
             if resp.status_code != 200:
                 if page_idx == 0:
