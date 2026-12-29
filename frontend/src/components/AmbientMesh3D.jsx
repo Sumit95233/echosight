@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import WebGLErrorBoundary, { useWebGLSupport } from './WebGLErrorBoundary';
 
 const SENTIMENT_TINT = {
-  positive: '#10B981',
+  positive: '#2DD4A0',
   negative: '#F43F5E',
-  neutral: '#06B6D4',
+  neutral: '#E8B86D',
 };
 
-function FloatingWaveGrid({ sentiment = 'neutral', reducedMotion = false }) {
+function SolarisWaveField({ sentiment = 'neutral', reducedMotion = false }) {
   const pointsRef = useRef(null);
   const matRef = useRef(null);
   const targetColor = useMemo(() => new THREE.Color(SENTIMENT_TINT.neutral), []);
@@ -47,9 +47,7 @@ function FloatingWaveGrid({ sentiment = 'neutral', reducedMotion = false }) {
     const t = state.clock.getElapsedTime();
 
     targetColor.set(SENTIMENT_TINT[sentiment] || SENTIMENT_TINT.neutral);
-    if (matRef.current) {
-      matRef.current.color.lerp(targetColor, dt * 1.8);
-    }
+    if (matRef.current) matRef.current.color.lerp(targetColor, dt * 1.8);
 
     if (reducedMotion || !pointsRef.current) return;
     const attr = pointsRef.current.geometry.attributes.position;
@@ -59,10 +57,10 @@ function FloatingWaveGrid({ sentiment = 'neutral', reducedMotion = false }) {
       const px = basePositions[i * 2];
       const pz = basePositions[i * 2 + 1];
       arr[i * 3 + 1] =
-        -2.6 + Math.sin(px * 0.28 + t * 0.55) * 0.36 + Math.cos(pz * 0.32 + t * 0.42) * 0.28;
+        -2.6 + Math.sin(px * 0.28 + t * 0.5) * 0.34 + Math.cos(pz * 0.32 + t * 0.38) * 0.26;
     }
     attr.needsUpdate = true;
-    pointsRef.current.rotation.y = Math.sin(t * 0.06) * 0.05;
+    pointsRef.current.rotation.y = Math.sin(t * 0.05) * 0.05;
   });
 
   return (
@@ -70,15 +68,15 @@ function FloatingWaveGrid({ sentiment = 'neutral', reducedMotion = false }) {
       <points ref={pointsRef} geometry={geometry}>
         <pointsMaterial
           ref={matRef}
-          size={0.07}
+          size={0.072}
           color={SENTIMENT_TINT[sentiment] || SENTIMENT_TINT.neutral}
           transparent
-          opacity={0.45}
+          opacity={0.42}
           depthWrite={false}
         />
       </points>
       <gridHelper
-        args={[38, 36, '#06B6D4', '#1E293B']}
+        args={[38, 36, '#E8B86D', '#29221A']}
         position={[0, -4.4, -2]}
         material-transparent
         material-opacity={0.14}
@@ -95,10 +93,10 @@ export default function AmbientMesh3D({ dominantSentiment = 'neutral' }) {
 
   const tintGlow =
     dominantSentiment === 'positive'
-      ? 'radial-gradient(circle at 50% 10%, rgba(16,185,129,0.12), transparent 55%)'
+      ? 'radial-gradient(circle at 50% 0%, rgba(45,212,160,0.09), transparent 55%)'
       : dominantSentiment === 'negative'
-        ? 'radial-gradient(circle at 50% 10%, rgba(244,63,94,0.12), transparent 55%)'
-        : 'radial-gradient(circle at 50% 10%, rgba(6,182,212,0.12), transparent 55%)';
+        ? 'radial-gradient(circle at 50% 0%, rgba(244,63,94,0.09), transparent 55%)'
+        : 'radial-gradient(circle at 50% 0%, rgba(232,184,109,0.11), transparent 55%)';
 
   if (!supported) {
     return (
@@ -135,7 +133,7 @@ export default function AmbientMesh3D({ dominantSentiment = 'neutral' }) {
             });
           }}
         >
-          <FloatingWaveGrid sentiment={dominantSentiment} reducedMotion={prefersReduced} />
+          <SolarisWaveField sentiment={dominantSentiment} reducedMotion={prefersReduced} />
         </Canvas>
       </div>
     </WebGLErrorBoundary>
