@@ -178,7 +178,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
             </motion.div>
 
             {/* Word-level masked clip reveal headline */}
-            <h1 className="font-display text-[3.35rem] font-extrabold leading-[0.98] tracking-[-0.038em] text-[#FAF6F0] xl:text-[4.15rem]">
+            <h1 className="font-display text-[2.65rem] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#FAF6F0] xl:text-[3.2rem]">
               <span className="block overflow-hidden">
                 <motion.span
                   className="block"
