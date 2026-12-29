@@ -273,7 +273,7 @@ export default function SentimentGlobe3D({
       <div className={`relative overflow-hidden ${className}`} aria-hidden="true">
         <Canvas
           dpr={[1, 1.75]}
-          camera={{ position: [0, 0, compact ? 7.0 : 7.4], fov: 38 }}
+          camera={{ position: [0, 0, compact ? 7.8 : 9.0], fov: 38 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener('webglcontextlost', (e) => {
