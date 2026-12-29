@@ -69,15 +69,27 @@ export default function Dashboard({
       transition={{ duration: 0.24, ease: 'easeOut' }}
       className="mx-auto w-full max-w-[1380px] flex-1 space-y-5 px-4 py-6 sm:px-6"
     >
-      <div className="space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-3 py-1">
-          <Sparkles className="h-3 w-3 text-[#E8B86D]" aria-hidden="true" />
-          <span className="solaris-eyebrow">{t.dashTag}</span>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E8B86D]/30 bg-[#E8B86D]/10 px-3 py-1">
+            <Sparkles className="h-3 w-3 text-[#E8B86D]" aria-hidden="true" />
+            <span className="solaris-eyebrow">{t.dashTag}</span>
+          </div>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#FAF6F0] sm:text-4xl">
+            {t.dashTitle1}
+          </h1>
+          <p className="max-w-2xl text-sm text-[#D6CFC5]">{t.dashSub}</p>
         </div>
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#FAF6F0] sm:text-4xl">
-          {t.dashTitle1}
-        </h1>
-        <p className="max-w-2xl text-sm text-[#D6CFC5]">{t.dashSub}</p>
+
+        {data?.kpis && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E8B86D]/20 bg-[#12100E]/75 px-4 py-2.5 font-mono text-xs backdrop-blur-xl">
+            <span className="text-[#2DD4A0] tabular-nums">{data.kpis.positive_pct}% Pos</span>
+            <span className="text-[#E8B86D]/35">|</span>
+            <span className="text-[#F5D799] tabular-nums">{data.kpis.neutral_pct}% Neu</span>
+            <span className="text-[#E8B86D]/35">|</span>
+            <span className="text-[#F43F5E] tabular-nums">{data.kpis.negative_pct}% Neg</span>
+          </div>
+        )}
       </div>
 
       <ScrapeInput
