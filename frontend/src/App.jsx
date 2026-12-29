@@ -189,9 +189,9 @@ function EchoSightWorkspace({ notify }) {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center gap-4">
         <BrandMark size="lg" />
-        <div className="flex items-center gap-2 font-mono text-xs text-slate-300">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#06B6D4]" aria-hidden="true" />
-          Initializing 3D sentiment engine...
+        <div className="flex items-center gap-2 font-mono text-xs text-[#D6CFC5]">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E8B86D]" aria-hidden="true" />
+          Initializing Solaris 3D engine...
         </div>
       </div>
     );
@@ -275,8 +275,8 @@ function EchoSightWorkspace({ notify }) {
           )}
         </AnimatePresence>
 
-        <footer className="mt-6 border-t border-white/[0.07] py-5 text-center font-mono text-[11px] text-slate-400">
-          EchoSight · Three.js / R3F · FastAPI · NLTK VADER + TF-IDF · SQLite3 · Recharts
+        <footer className="mt-6 border-t border-white/[0.07] py-5 text-center font-mono text-[11px] text-[#A8A095]">
+          EchoSight Solaris · Three.js / R3F · FastAPI · NLTK VADER + TF-IDF · SQLite3 · Recharts
         </footer>
       </div>
     </div>
