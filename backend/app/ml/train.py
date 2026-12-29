@@ -114,7 +114,7 @@ def train_and_save_model(
         "f1_macro": round(f1_macro, 4),
         "total_samples": int(len(df)),
         "classes": [str(c) for c in final_classifier.classes_],
-        "model_type": "Hybrid NLTK VADER (45%) + TF-IDF LogisticRegression (55%)",
+        "model_type": "Hybrid NLTK VADER (38%) + TF-IDF LogisticRegression (62%)",
         "trained_at": datetime.now(timezone.utc).isoformat(),
     }
     metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
