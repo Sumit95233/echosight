@@ -268,18 +268,18 @@ def build_comparison(
 
     top_l_pro = next(iter(l_pros), None)
     top_r_pro = next(iter(r_pros), None)
-    top_l_con = next(iter(l_cons), None)
-    top_r_con = next(iter(r_cons), None)
+    top_l_con = next((c for c in l_cons if c != top_l_pro), None)
+    top_r_con = next((c for c in r_cons if c != top_r_pro), None)
 
     choose_left_if = (
         f"You prioritize {top_l_pro.lower()}"
-        + (f" and don't mind occasional notes on {top_l_con.lower()}." if top_l_con else ".")
+        + (f" and don't mind occasional notes on {top_l_con.lower()}." if top_l_con else " (though opinions vary on it).")
         if top_l_pro
         else f"You prefer the overall sentiment profile of {name_l} ({pos_l:.0f}% positive)."
     )
     choose_right_if = (
         f"You prioritize {top_r_pro.lower()}"
-        + (f" and don't mind occasional notes on {top_r_con.lower()}." if top_r_con else ".")
+        + (f" and don't mind occasional notes on {top_r_con.lower()}." if top_r_con else " (though opinions vary on it).")
         if top_r_pro
         else f"You prefer the overall sentiment profile of {name_r} ({pos_r:.0f}% positive)."
     )
