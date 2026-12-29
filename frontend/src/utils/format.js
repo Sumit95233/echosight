@@ -31,7 +31,7 @@ export function formatSourceLabel(rawLabel) {
 
     if (candidates.length > 0) {
       const best = candidates.sort((a, b) => b.length - a.length)[0];
-      const title = best.replace(/\b\w/g, (c) => c.toUpperCase());
+      const title = best.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bIphone\b/g, 'iPhone').replace(/\bIpad\b/g, 'iPad').replace(/\bMacbook\b/g, 'MacBook').replace(/\bAirpods\b/g, 'AirPods');
       return `${title} (${host})`;
     }
     return host;
