@@ -61,19 +61,19 @@ Symmetric 2-line mobile typography, zero horizontal overflow, clean spacing, and
 ```mermaid
 flowchart LR
     U["User (Browser / Mobile)"] --> A["Auth Layer (scrypt + HS256 JWT)"]
-    A --> I["4 Ingestion Pipelines"]
+    A --> INGEST
 
-    subgraph I["4 Ingestion Pipelines"]
+    subgraph INGEST["4 Ingestion Pipelines"]
         P1["Product URL (JSON-LD + DOM + rel=next)"]
         P2["Social Search (Paginated Reddit JSON)"]
         P3["Raw Text Batch (up to 1,000 lines)"]
         P4["CSV Upload (up to 1,000 rows, 5 MB)"]
     end
 
-    I --> S["SSRF Guard & Shortfall Tracker"]
-    S --> M["Vectorized Hybrid ML Engine"]
+    INGEST --> S["SSRF Guard & Shortfall Tracker"]
+    S --> MLENGINE
 
-    subgraph M["Vectorized Hybrid ML Engine"]
+    subgraph MLENGINE["Vectorized Hybrid ML Engine"]
         M1["NLTK Clean + Lemmatize (negation-safe)"]
         M2["TF-IDF (1-2 grams) + Logistic Regression (55%)"]
         M3["NLTK VADER Compound Polarity (45%)"]
@@ -84,7 +84,7 @@ flowchart LR
         M3 --> M4
     end
 
-    M --> R["Buyer Verdict Engine (recommendation.py)"]
+    MLENGINE --> R["Buyer Verdict Engine (recommendation.py)"]
     R --> D["SQLite3 (WAL Mode, Per-User Isolation)"]
     D --> UI["React + Vite + Recharts Dashboard"]
     D --> CSV["Formula-Safe Streaming CSV Export"]
