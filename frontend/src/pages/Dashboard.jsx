@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlertCircle, BarChart3, Sparkles } from 'lucide-react';
+import BuyerVerdictCard from '../components/BuyerVerdictCard';
 import KeywordChart from '../components/KeywordChart';
 import KpiCards from '../components/KpiCards';
 import ReviewsTable from '../components/ReviewsTable';
@@ -125,6 +126,7 @@ export default function Dashboard({
       {!loading && data && (
         <div ref={resultsRef} className="scroll-mt-20 space-y-5">
           <SentimentOrbWidget data={data} onNotify={onNotify} />
+          <BuyerVerdictCard recommendation={data.recommendation} sourceType={data.source_type} />
           <KpiCards kpis={data.kpis} scrapeMode={data.scrape_mode} requestedItems={data.requested_items} />
 
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
