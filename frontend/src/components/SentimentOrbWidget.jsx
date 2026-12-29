@@ -53,12 +53,19 @@ export default function SentimentOrbWidget({ data, onNotify }) {
     net >= 8 ? 'text-[#2DD4A0]' : net <= -8 ? 'text-[#F43F5E]' : 'text-[#F5D799]';
 
   const handleCopySummary = async () => {
-    const summary = [
+    const rec = data.recommendation;
+    const summaryLines = [
       `EchoSight Report: ${formatSourceLabel(data.source_label)}`,
       `Signal: ${verdict} (Net Sentiment Score: ${net > 0 ? '+' : ''}${net})`,
       `Total: ${k.total_items} | Positive: ${posPct}% (${k.positive_count}) | Neutral: ${neuPct}% (${k.neutral_count}) | Negative: ${negPct}% (${k.negative_count})`,
       `Dominant Emotion: ${dominantEmotion} | Avg Compound: ${avgCompound.toFixed(2)}`,
-    ].join('\n');
+    ];
+    if (rec) {
+      summaryLines.push(`Opinion: ${rec.action_label} · ${rec.verdict} (${rec.decision_score}/100) — ${rec.headline}`);
+      if (rec.advantages?.length) summaryLines.push(`Pros: ${rec.advantages.map((a) => a.title).join(', ')}`);
+      if (rec.disadvantages?.length) summaryLines.push(`Cons: ${rec.disadvantages.map((c) => c.title).join(', ')}`);
+    }
+    const summary = summaryLines.join('\n');
     try {
       await navigator.clipboard.writeText(summary);
       setCopied(true);
