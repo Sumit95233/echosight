@@ -1,7 +1,9 @@
 """SQLite3 database layer exports for EchoSight."""
 
 from .db import (
+    consume_password_reset_and_update_password,
     count_user_jobs,
+    create_password_reset_token,
     create_session,
     create_user,
     delete_job,
@@ -11,6 +13,8 @@ from .db import (
     get_job_by_id,
     get_user_by_email,
     get_user_by_id,
+    get_valid_password_reset_by_hash,
+    has_recent_password_reset,
     init_db,
     revoke_session,
     save_analysis_job,
@@ -18,7 +22,9 @@ from .db import (
 )
 
 __all__ = [
+    "consume_password_reset_and_update_password",
     "count_user_jobs",
+    "create_password_reset_token",
     "create_session",
     "create_user",
     "delete_job",
@@ -28,6 +34,8 @@ __all__ = [
     "get_job_by_id",
     "get_user_by_email",
     "get_user_by_id",
+    "get_valid_password_reset_by_hash",
+    "has_recent_password_reset",
     "init_db",
     "revoke_session",
     "save_analysis_job",

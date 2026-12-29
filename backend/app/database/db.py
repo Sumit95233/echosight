@@ -81,7 +81,19 @@ def _ensure_schema_on_conn(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS idx_sessions_jti ON sessions(token_jti);
         CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
         CREATE INDEX IF NOT EXISTS idx_analyzed_items_job_id ON analyzed_items(job_id);
+        CREATE TABLE IF NOT EXISTS password_resets (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            expires_at TEXT NOT NULL,
+            used INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
         CREATE INDEX IF NOT EXISTS idx_analysis_jobs_created_at ON analysis_jobs(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_password_resets_token_hash ON password_resets(token_hash);
+        CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets(user_id);
         """
     )
     cols = {
@@ -231,6 +243,105 @@ def revoke_session(token_jti: str) -> bool:
             (token_jti,),
         )
         return cursor.rowcount > 0
+
+
+def has_recent_password_reset(user_id: str, within_seconds: int = 60) -> bool:
+    """Throttle duplicate reset emails for the same account within a short cooldown."""
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT created_at FROM password_resets
+            WHERE user_id = ? AND used = 0
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (user_id,),
+        ).fetchone()
+        if row is None:
+            return False
+        try:
+            created = datetime.fromisoformat(row["created_at"])
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            return (datetime.now(timezone.utc) - created).total_seconds() < within_seconds
+        except ValueError:
+            return False
+
+
+def create_password_reset_token(
+    *,
+    reset_id: str,
+    user_id: str,
+    token_hash: str,
+    expires_at: str,
+) -> None:
+    """Invalidate earlier unused reset tokens for user and store a new SHA-256 hash."""
+    created_at = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0",
+            (user_id,),
+        )
+        conn.execute(
+            """
+            INSERT INTO password_resets (id, user_id, token_hash, expires_at, used, created_at)
+            VALUES (?, ?, ?, ?, 0, ?)
+            """,
+            (reset_id, user_id, token_hash, expires_at, created_at),
+        )
+
+
+def get_valid_password_reset_by_hash(token_hash: str) -> dict[str, Any] | None:
+    """Return an unused, unexpired password_resets row matching token_hash."""
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT * FROM password_resets
+            WHERE token_hash = ? AND used = 0
+            """,
+            (token_hash,),
+        ).fetchone()
+        if row is None:
+            return None
+        record = dict(row)
+        try:
+            exp = datetime.fromisoformat(record["expires_at"])
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if exp <= datetime.now(timezone.utc):
+                return None
+        except ValueError:
+            return None
+        return record
+
+
+def consume_password_reset_and_update_password(
+    *,
+    reset_id: str,
+    user_id: str,
+    new_password_hash: str,
+) -> bool:
+    """Atomically update user password, consume all reset tokens, and revoke all sessions."""
+    with get_connection() as conn:
+        updated = conn.execute(
+            "UPDATE password_resets SET used = 1 WHERE id = ? AND user_id = ? AND used = 0",
+            (reset_id, user_id),
+        )
+        if updated.rowcount == 0:
+            return False
+        conn.execute(
+            "UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0",
+            (user_id,),
+        )
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (new_password_hash, user_id),
+        )
+        conn.execute(
+            "UPDATE sessions SET revoked = 1 WHERE user_id = ? AND revoked = 0",
+            (user_id,),
+        )
+        return True
 
 
 # ---------------------------------------------------------------------------
