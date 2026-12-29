@@ -189,7 +189,7 @@ def _mine_aspects(
     if not subset:
         return []
 
-    scored_points: list[tuple[int, dict[str, Any]]] = []
+    raw_matches: list[tuple[int, dict[str, Any], list[dict[str, Any]]]] = []
     for aspect in _ASPECT_DEFINITIONS:
         matched: list[dict[str, Any]] = []
         for item in subset:
@@ -198,33 +198,39 @@ def _mine_aspects(
                 matched.append(item)
         if not matched:
             continue
-        # Pick highest-confidence, strongest-polarity evidence quote
-        best_item = max(
+        ranked = sorted(
             matched,
             key=lambda x: (
                 abs(float(x.get("vader_compound") or 0.0)) * 0.6
                 + float(x.get("confidence") or 0.0) * 0.4
             ),
+            reverse=True,
         )
-        mentions = len(matched)
+        raw_matches.append((len(matched), aspect, ranked))
+
+    raw_matches.sort(key=lambda entry: (-entry[0], entry[1]["title"]))
+    used_quotes: set[str] = set()
+    results: list[dict[str, Any]] = []
+    for mentions, aspect, ranked in raw_matches[:4]:
+        # Prefer a distinct customer quote per aspect so cards never repeat verbatim text.
+        best_item = next(
+            (it for it in ranked if _shorten_quote(it.get("raw_text") or "") not in used_quotes),
+            ranked[0],
+        )
+        quote = _shorten_quote(best_item.get("raw_text") or "")
+        used_quotes.add(quote)
         share_pct = round((mentions / max(1, total_count)) * 100.0, 1)
         detail = aspect["pro_detail"] if polarity == "Positive" else aspect["con_detail"]
-        scored_points.append(
-            (
-                mentions,
-                {
-                    "title": aspect["title"],
-                    "detail": detail,
-                    "mentions": mentions,
-                    "share_pct": share_pct,
-                    "quote": _shorten_quote(best_item.get("raw_text") or ""),
-                    "_key": aspect["key"],
-                },
-            )
+        results.append(
+            {
+                "title": aspect["title"],
+                "detail": detail,
+                "mentions": mentions,
+                "share_pct": share_pct,
+                "quote": quote,
+                "_key": aspect["key"],
+            }
         )
-
-    scored_points.sort(key=lambda pair: (-pair[0], pair[1]["title"]))
-    results = [entry for _, entry in scored_points[:4]]
 
     # Fallback: if no preset aspect matched (niche dataset), derive top real keywords
     if not results:
