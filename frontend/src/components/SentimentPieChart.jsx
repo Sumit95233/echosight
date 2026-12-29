@@ -1,18 +1,18 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 const SENTIMENT_COLORS = {
-  Positive: '#10b981',
-  Neutral: '#f59e0b',
-  Negative: '#f43f5e',
+  Positive: '#22f295',
+  Neutral: '#fbbf24',
+  Negative: '#ff3b6b',
 };
 
 const EMOTION_META = [
-  { key: 'Joy', color: '#10b981' },
-  { key: 'Trust', color: '#06b6d4' },
-  { key: 'Neutral', color: '#94a3b8' },
-  { key: 'Frustration', color: '#f59e0b' },
-  { key: 'Disappointment', color: '#fb7185' },
-  { key: 'Anger', color: '#f43f5e' },
+  { key: 'Joy', color: '#22f295' },
+  { key: 'Trust', color: '#c6ff00' },
+  { key: 'Neutral', color: '#9ca3af' },
+  { key: 'Frustration', color: '#fbbf24' },
+  { key: 'Disappointment', color: '#ff5722' },
+  { key: 'Anger', color: '#ff3b6b' },
 ];
 
 function CustomTooltip({ active, payload }) {
@@ -20,17 +20,14 @@ function CustomTooltip({ active, payload }) {
   const item = payload[0].payload;
   return (
     <div className="glass-tooltip p-3 text-xs">
-      <div className="mb-1 font-semibold text-slate-100">{item.name}</div>
-      <div className="flex items-center justify-between gap-4 text-slate-300">
+      <div className="mb-1 font-mono font-bold text-[#fafaf9]">{item.name}</div>
+      <div className="flex items-center justify-between gap-4 text-zinc-300">
         <span>Count</span>
-        <span className="font-mono font-bold tabular-nums text-slate-50">{item.value}</span>
+        <span className="font-mono font-bold tabular-nums text-[#fafaf9]">{item.value}</span>
       </div>
-      <div className="flex items-center justify-between gap-4 text-slate-300">
+      <div className="flex items-center justify-between gap-4 text-zinc-300">
         <span>Share</span>
-        <span
-          className="font-mono font-bold tabular-nums"
-          style={{ color: SENTIMENT_COLORS[item.name] }}
-        >
+        <span className="font-mono font-bold tabular-nums" style={{ color: SENTIMENT_COLORS[item.name] }}>
           {item.pct}%
         </span>
       </div>
@@ -52,27 +49,17 @@ export default function SentimentPieChart({ kpis, emotionBreakdown }) {
   const emotions = emotionBreakdown || {};
 
   return (
-    <article className="echo-card flex h-full flex-col p-5">
+    <article className="signal-card flex h-full flex-col p-5">
       <div className="mb-2">
-        <h2 className="text-base font-bold text-slate-50">Sentiment Split</h2>
-        <p className="text-xs text-slate-400">Polarity ratio &amp; granular emotion tags</p>
+        <div className="eyebrow mb-1">Spectrum</div>
+        <h2 className="font-display text-lg font-bold text-[#fafaf9]">Polarity Split</h2>
+        <p className="text-xs text-zinc-400">Share &amp; 6-axis emotion breakdown</p>
       </div>
 
       <div className="relative h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie
-              data={chartData}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              innerRadius={65}
-              outerRadius={95}
-              paddingAngle={4}
-              stroke="#090d16"
-              strokeWidth={2}
-            >
+            <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={66} outerRadius={95} paddingAngle={4} stroke="#060608" strokeWidth={2}>
               {chartData.map((entry) => (
                 <Cell key={entry.name} fill={SENTIMENT_COLORS[entry.name]} />
               ))}
@@ -81,38 +68,30 @@ export default function SentimentPieChart({ kpis, emotionBreakdown }) {
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span
-            className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: SENTIMENT_COLORS[dominant?.name] || '#94a3b8' }}
-          >
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: SENTIMENT_COLORS[dominant?.name] || '#8f8f9e' }}>
             {dominant?.name || '—'}
           </span>
-          <span className="font-mono text-2xl font-extrabold tabular-nums text-slate-50">
+          <span className="font-mono text-2xl font-extrabold tabular-nums text-[#fafaf9]">
             {dominant?.pct ?? 0}%
           </span>
         </div>
       </div>
 
-      <div className="mt-2 space-y-2 border-t border-slate-400/10 pt-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Emotion Breakdown
-        </div>
+      <div className="mt-2 space-y-2 border-t border-white/[0.08] pt-3">
+        <div className="eyebrow">Emotion Spectrum</div>
         {EMOTION_META.map(({ key, color }) => {
           const count = Number(emotions[key] || 0);
           const pct = Math.round((count / total) * 100);
           return (
             <div key={key} className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300">{key}</span>
-                <span className="font-mono tabular-nums text-slate-400">
+                <span className="text-zinc-300">{key}</span>
+                <span className="font-mono text-[11px] tabular-nums text-zinc-400">
                   {count} ({pct}%)
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${pct}%`, backgroundColor: color }}
-                />
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: color }} />
               </div>
             </div>
           );
