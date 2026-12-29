@@ -74,7 +74,11 @@ def _persist_and_build_response(
     notice: str | None = None,
 ) -> DashboardResponseSchema:
     analyzer = get_analyzer()
-    analytics = analyzer.analyze_batch(raw_items)
+    analytics = analyzer.analyze_batch(
+        raw_items,
+        source_type=source_type,
+        source_label=source_label,
+    )
     if analytics["kpis"]["total_items"] == 0:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -115,6 +119,7 @@ def _persist_and_build_response(
         top_positive_keywords=analytics["top_positive_keywords"],
         top_negative_keywords=analytics["top_negative_keywords"],
         emotion_breakdown=analytics["emotion_breakdown"],
+        recommendation=analytics.get("recommendation"),
         items=analytics["items"],
     )
 
