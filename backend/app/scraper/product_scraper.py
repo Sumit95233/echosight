@@ -224,38 +224,78 @@ def _extract_dom_reviews(soup: BeautifulSoup) -> list[dict[str, Any]]:
     return results
 
 
+_TECH_HINTS = (
+    "phone", "iphone", "pixel", "samsung", "laptop", "macbook", "tablet", "ipad",
+    "headphone", "earbud", "airpod", "watch", "smartwatch", "camera", "speaker",
+    "monitor", "keyboard", "mouse", "router", "tv", "console", "gpu", "cpu", "ssd",
+)
+_APPLIANCE_HINTS = (
+    "kettle", "mixer", "grinder", "toaster", "blender", "iron", "vacuum", "purifier",
+    "heater", "fan", "cooker", "microwave", "oven", "fridge", "bottle", "flask", "fryer",
+)
+
+
 def _generate_demo_product_reviews(url: str, max_items: int) -> list[dict[str, Any]]:
-    """Create realistic domain-aware fallback reviews across the last 14 days."""
+    """Create realistic domain-aware fallback reviews across 14-30 days."""
     product = _extract_product_name(url)
+    lower_prod = product.lower()
     rng = random.Random(hash(url) & 0xFFFFFFFF)
     now = datetime.now(timezone.utc)
 
-    templates: list[tuple[str, float]] = [
-        (f"Absolutely love the {product}! Build quality feels premium and performance is super smooth every single day.", 5.0),
-        (f"Battery life on the {product} easily lasts all day and fast charging saved me multiple times this week.", 5.0),
-        (f"Best upgrade I made this year. The {product} looks sleek, sets up in minutes, and delivers great value.", 5.0),
-        (f"Really impressed with the {product} reliability and responsiveness. Highly recommend to anyone considering it.", 5.0),
-        (f"Super comfortable to use and crystal clear quality. Customer support answered my question about the {product} quickly.", 5.0),
-        (f"Exceeded expectations! The {product} performs brilliantly straight out of the box with zero bugs.", 5.0),
-        (f"Fast delivery and authentic packaging. The {product} feels sturdy, thoughtfully engineered, and worth every penny.", 4.5),
-        (f"Great everyday performance from the {product}. Quiet, dependable, and noticeably better than my previous model.", 4.5),
-        (f"So glad I purchased the {product}. Friends asked where I got it because the finish looks amazing.", 5.0),
-        (f"Solid upgrade with smooth software and dependable hardware. Five stars for the {product}!", 5.0),
-        (f"The {product} works fine for basic daily tasks. Nothing groundbreaking, just acceptable overall.", 3.0),
-        (f"Delivery for the {product} arrived on schedule in standard packaging. Matches the listing description.", 3.0),
-        (f"Performance on the {product} is pretty average—decent if you catch it on discount, fair at retail.", 3.0),
-        (f"Design looks okay in person and setup was manageable. Waiting another month to judge long-term durability.", 3.0),
-        (f"Mixed feelings about the {product}: solid core features, though the companion app feels fairly basic.", 3.0),
-        (f"Standard build quality for this price tier. Neither amazing nor terrible so far.", 3.0),
-        (f"The {product} stopped working smoothly after two weeks! Really disappointed by the quality control.", 1.5),
-        (f"Battery drains way too fast on the {product} and the charger gets noticeably warm during normal use.", 1.5),
-        (f"Customer support has not answered my refund email about the {product}. Very frustrating wait!", 1.0),
-        (f"Overpriced for what you get. The {product} lags constantly and the latest update introduced annoying bugs.", 1.5),
-        (f"Arrived with minor scratches on the box and a glitchy setup process. Returning my {product} tomorrow.", 1.0),
-        (f"Weak durability and awful software freezes ruined an otherwise decent {product}. Not happy at all.", 1.0),
-        (f"Terrible connection drops every ten minutes make the {product} unusable for daily work calls.", 1.0),
-        (f"Feels cheaply made compared to earlier versions of the {product}. Huge disappointment.", 2.0),
-    ]
+    if any(tok in lower_prod for tok in _APPLIANCE_HINTS):
+        templates: list[tuple[str, float]] = [
+            (f"Absolutely love the {product}! Build quality feels sturdy, heats quickly, and works smoothly every morning.", 5.0),
+            (f"Very efficient and quiet operation on the {product}. Saves plenty of time during busy weekdays.", 5.0),
+            (f"Best kitchen upgrade this year. The {product} looks sleek, is easy to clean, and delivers great value.", 5.0),
+            (f"Really impressed with the {product} safety shutoff and dependable performance. Highly recommend it.", 5.0),
+            (f"Comfortable handle grip and sturdy finish. Customer support answered my warranty question about the {product} quickly.", 5.0),
+            (f"Exceeded expectations! The {product} works brilliantly straight out of the box with zero odors.", 5.0),
+            (f"Fast delivery and authentic packaging. The {product} feels solid, thoughtfully designed, and worth every penny.", 4.5),
+            (f"Great everyday performance from the {product}. Compact, easy to store, and better than my older model.", 4.5),
+            (f"So glad I purchased the {product}. Family loves how fast and consistent it runs daily.", 5.0),
+            (f"Solid everyday appliance with reliable auto-shutoff and clean design. Five stars for the {product}!", 5.0),
+            (f"The {product} works fine for basic daily use. Nothing fancy, just acceptable overall.", 3.0),
+            (f"Delivery for the {product} arrived on schedule in standard packaging. Matches the product listing.", 3.0),
+            (f"Performance on the {product} is pretty average—great on discount, fair at full retail price.", 3.0),
+            (f"Design looks okay on the counter and setup was simple. Waiting another month to judge durability.", 3.0),
+            (f"Mixed feelings about the {product}: solid core function, though the power cord feels slightly short.", 3.0),
+            (f"Standard build quality for this price tier. Neither remarkable nor terrible so far.", 3.0),
+            (f"The {product} stopped heating properly after two weeks! Really disappointed by the quality control.", 1.5),
+            (f"Outer body gets noticeably hot during use and the lid feels loose on the {product}.", 1.5),
+            (f"Customer support has not answered my refund email about the {product}. Very frustrating wait!", 1.0),
+            (f"Overpriced for what you get. The {product} takes longer than advertised and feels flimsy.", 1.5),
+            (f"Arrived with minor scratches on the box and a dent on the rim. Returning my {product} tomorrow.", 1.0),
+            (f"Weak durability and inconsistent switch ruined an otherwise decent {product}. Not happy at all.", 1.0),
+            (f"Terrible leakage around the base makes the {product} unsafe for regular kitchen use.", 1.0),
+            (f"Feels cheaply made compared to earlier versions of the {product}. Huge disappointment.", 2.0),
+        ]
+    else:
+        templates = [
+            (f"Absolutely love the {product}! Build quality feels premium and performance is super smooth every single day.", 5.0),
+            (f"Battery life on the {product} easily lasts all day and fast charging saved me multiple times this week.", 5.0),
+            (f"Best upgrade I made this year. The {product} looks sleek, sets up in minutes, and delivers great value.", 5.0),
+            (f"Really impressed with the {product} reliability and responsiveness. Highly recommend to anyone considering it.", 5.0),
+            (f"Super comfortable to use and crystal clear quality. Customer support answered my question about the {product} quickly.", 5.0),
+            (f"Exceeded expectations! The {product} performs brilliantly straight out of the box with zero bugs.", 5.0),
+            (f"Fast delivery and authentic packaging. The {product} feels sturdy, thoughtfully engineered, and worth every penny.", 4.5),
+            (f"Great everyday performance from the {product}. Quiet, dependable, and noticeably better than my previous model.", 4.5),
+            (f"So glad I purchased the {product}. Friends asked where I got it because the finish looks amazing.", 5.0),
+            (f"Solid upgrade with smooth software and dependable hardware. Five stars for the {product}!", 5.0),
+            (f"The {product} works fine for basic daily tasks. Nothing groundbreaking, just acceptable overall.", 3.0),
+            (f"Delivery for the {product} arrived on schedule in standard packaging. Matches the listing description.", 3.0),
+            (f"Performance on the {product} is pretty average—decent if you catch it on discount, fair at retail.", 3.0),
+            (f"Design looks okay in person and setup was manageable. Waiting another month to judge long-term durability.", 3.0),
+            (f"Mixed feelings about the {product}: solid core features, though the companion app feels fairly basic.", 3.0),
+            (f"Standard build quality for this price tier. Neither amazing nor terrible so far.", 3.0),
+            (f"The {product} stopped working smoothly after two weeks! Really disappointed by the quality control.", 1.5),
+            (f"Battery drains way too fast on the {product} and the charger gets noticeably warm during normal use.", 1.5),
+            (f"Customer support has not answered my refund email about the {product}. Very frustrating wait!", 1.0),
+            (f"Overpriced for what you get. The {product} lags constantly and the latest update introduced annoying bugs.", 1.5),
+            (f"Arrived with minor scratches on the box and a glitchy setup process. Returning my {product} tomorrow.", 1.0),
+            (f"Weak durability and awful software freezes ruined an otherwise decent {product}. Not happy at all.", 1.0),
+            (f"Terrible connection drops every ten minutes make the {product} unusable for daily work calls.", 1.0),
+            (f"Feels cheaply made compared to earlier versions of the {product}. Huge disappointment.", 2.0),
+        ]
 
     contexts = (
         "Tested heavily over the past week.",
