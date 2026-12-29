@@ -12,7 +12,7 @@ const itemVariant = {
   }),
 };
 
-export default function KpiCards({ kpis, scrapeMode }) {
+export default function KpiCards({ kpis, scrapeMode, requestedItems = null }) {
   const { t } = useLanguage();
   if (!kpis) return null;
 
@@ -43,8 +43,13 @@ export default function KpiCards({ kpis, scrapeMode }) {
             <span className="text-xs font-medium text-[#A8A095]">{t.kpiTotal}</span>
             <Layers className="h-4 w-4 text-[#F5D799]" aria-hidden="true" />
           </div>
-          <div className="mt-2.5 text-3xl font-bold text-[#FAF6F0]">
-            <AnimatedNumber value={kpis.total_items} />
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-[#FAF6F0]">
+              <AnimatedNumber value={kpis.total_items} />
+            </span>
+            {requestedItems != null && Number(requestedItems) > Number(kpis.total_items) && (
+              <span className="font-mono text-xs tabular-nums text-[#A8A095]">of {requestedItems}</span>
+            )}
           </div>
           <div className="mt-3">
             <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${badge.cls}`}>{badge.label}</span>
