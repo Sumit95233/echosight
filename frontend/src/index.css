@@ -235,11 +235,6 @@
 }
 
 /* Solaris Motion v7 — Marquee, Acoustic Bars, & Gold Border Shimmer */
-@keyframes tickerScroll {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
-}
-
 @keyframes eqPulse {
   0%, 100% { transform: scaleY(0.32); }
   50% { transform: scaleY(1); }
@@ -248,16 +243,6 @@
 @keyframes conicRotate {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
-}
-
-.ticker-track {
-  display: flex;
-  width: max-content;
-  animation: tickerScroll 26s linear infinite;
-}
-
-.ticker-track:hover {
-  animation-play-state: paused;
 }
 
 .eq-bar {
@@ -290,7 +275,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track,
   .eq-bar,
   .gold-beam-frame::before {
     animation: none !important;
