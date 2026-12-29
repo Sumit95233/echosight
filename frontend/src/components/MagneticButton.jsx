@@ -7,7 +7,7 @@ export default function MagneticButton({
   disabled = false,
   type = 'button',
   onClick,
-  strength = 0.22,
+  strength = 0.2,
   variant = 'primary',
   ...rest
 }) {
@@ -27,14 +27,11 @@ export default function MagneticButton({
     const rect = el.getBoundingClientRect();
     const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
     const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
-    setOffset({
-      x: Math.max(-5, Math.min(5, dx)),
-      y: Math.max(-4, Math.min(4, dy)),
-    });
+    setOffset({ x: Math.max(-5, Math.min(5, dx)), y: Math.max(-4, Math.min(4, dy)) });
   };
 
   const handleLeave = () => setOffset({ x: 0, y: 0 });
-  const base = variant === 'secondary' ? 'btn-cyber-secondary' : 'btn-cyber-primary';
+  const base = variant === 'secondary' ? 'btn-titanium' : 'btn-gold';
 
   return (
     <motion.button
