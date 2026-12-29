@@ -20,6 +20,10 @@ def get_connection() -> Generator[sqlite3.Connection, None, None]:
     conn = sqlite3.connect(str(db_path), timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
+    conn.execute("PRAGMA synchronous = NORMAL;")
+    conn.execute("PRAGMA temp_store = MEMORY;")
+    conn.execute("PRAGMA cache_size = -16000;")
     try:
         yield conn
         conn.commit()
@@ -33,6 +37,7 @@ def get_connection() -> Generator[sqlite3.Connection, None, None]:
 def init_db() -> None:
     """Create normalized tables and run idempotent column migrations."""
     with get_connection() as conn:
+        conn.execute("PRAGMA journal_mode = WAL;")
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
