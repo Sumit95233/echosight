@@ -16,6 +16,8 @@ from .sentiment import (
     ModelMetricsSchema,
     ProductScrapeRequest,
     RawTextRequest,
+    RecommendationPointSchema,
+    RecommendationSchema,
     SocialScrapeRequest,
     TrendPointSchema,
 )
@@ -32,6 +34,8 @@ __all__ = [
     "ModelMetricsSchema",
     "ProductScrapeRequest",
     "RawTextRequest",
+    "RecommendationPointSchema",
+    "RecommendationSchema",
     "SignupRequest",
     "SocialScrapeRequest",
     "TrendPointSchema",

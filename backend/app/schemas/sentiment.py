@@ -66,6 +66,30 @@ class KpiSummarySchema(BaseModel):
     net_sentiment_score: float
 
 
+class RecommendationPointSchema(BaseModel):
+    title: str
+    detail: str
+    mentions: int
+    share_pct: float
+    quote: str
+
+
+class RecommendationSchema(BaseModel):
+    verdict: str
+    action_label: str
+    tone: Literal["positive", "neutral", "negative"]
+    decision_score: int = Field(..., ge=0, le=100)
+    reliability: str
+    avg_rating: float | None = None
+    headline: str
+    summary: str
+    advantages: list[RecommendationPointSchema] = Field(default_factory=list)
+    disadvantages: list[RecommendationPointSchema] = Field(default_factory=list)
+    best_for: list[str] = Field(default_factory=list)
+    skip_if: list[str] = Field(default_factory=list)
+    buyer_tips: list[str] = Field(default_factory=list)
+
+
 class DashboardResponseSchema(BaseModel):
     job_id: str
     source_type: str
@@ -79,6 +103,7 @@ class DashboardResponseSchema(BaseModel):
     top_positive_keywords: list[KeywordStatSchema]
     top_negative_keywords: list[KeywordStatSchema]
     emotion_breakdown: dict[str, int]
+    recommendation: RecommendationSchema | None = None
     items: list[AnalyzedItemSchema]
 
 
