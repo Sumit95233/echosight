@@ -38,6 +38,8 @@ const STRINGS = {
     submitLogin: 'Launch Dashboard',
     submitSignup: 'Create Account',
     demoBtn: 'Continue with Demo Account',
+    forgotLink: 'Forgot password?',
+    backToSignIn: 'Back to Sign In',
     pwWeak: 'Too short — minimum 8 characters',
     pwFair: 'Fair password',
     pwStrong: 'Strong password',
