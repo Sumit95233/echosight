@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { formatSourceLabel } from '../utils/format';
 
 const SOURCE_ICON = {
   product_url: Globe,
@@ -128,7 +129,7 @@ export default function History({ jobs, loading, error, onRefresh, onOpenJob, on
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="break-all font-display text-base font-bold text-[#fafaf9]">{job.source_label}</h2>
+                    <h2 title={job.source_label} className="truncate font-display text-base font-bold text-[#fafaf9]">{formatSourceLabel(job.source_label)}</h2>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-400">
                       <span className="tabular-nums">{job.total_items} reviews</span>
                       <span className={`font-bold tabular-nums ${netColor}`}>Score {net > 0 ? '+' : ''}{net}</span>
