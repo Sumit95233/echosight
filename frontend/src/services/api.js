@@ -1,8 +1,19 @@
 import axios from 'axios';
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
-).replace(/\/$/, '');
+function resolveApiBaseUrl() {
+  if (import.meta.env.VITE_API_URL) {
+    return String(import.meta.env.VITE_API_URL).replace(/\/$/, '');
+  }
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return '/api';
+    }
+  }
+  return 'http://localhost:8000/api';
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 const TOKEN_STORAGE_KEY = 'echosight_access_token';
 let unauthorizedHandler = null;
