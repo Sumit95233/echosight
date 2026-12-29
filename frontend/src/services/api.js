@@ -33,7 +33,7 @@ export function setUnauthorizedHandler(fn) {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -144,7 +144,7 @@ export async function fetchCurrentUser() {
 }
 
 // Protected sentiment analysis & history endpoints
-export async function analyzeProductUrl(url, maxItems = 30, useDemoFallback = true) {
+export async function analyzeProductUrl(url, maxItems = 50, useDemoFallback = true) {
   try {
     const { data } = await api.post('/analyze/product', {
       url,
@@ -160,7 +160,7 @@ export async function analyzeProductUrl(url, maxItems = 30, useDemoFallback = tr
 export async function analyzeSocialQuery(
   query,
   platform = 'reddit',
-  maxItems = 30,
+  maxItems = 50,
   useDemoFallback = true
 ) {
   try {
