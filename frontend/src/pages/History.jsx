@@ -14,7 +14,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import MagneticButton from '../components/MagneticButton';
-import TiltCard from '../components/TiltCard';
 import { useLanguage } from '../context/LanguageContext';
 import { formatSourceLabel } from '../utils/format';
 
@@ -132,7 +131,7 @@ export default function History({ jobs, loading, error, onRefresh, onOpenJob, on
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(idx * 0.04, 0.24), duration: 0.22 }}
               >
-                <TiltCard maxTilt={1.6} glowColor="rgba(232, 184, 109, 0.55)" innerSheen="rgba(232, 184, 109, 0.05)" className="p-4 sm:p-5">
+                <div className="solaris-glass p-4 transition-colors hover:border-[#E8B86D]/35 sm:p-5">
                   <article className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex min-w-[240px] flex-1 items-start gap-3">
                       <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E8B86D]/25 bg-[#E8B86D]/10 text-[#F5D799]">
@@ -183,7 +182,7 @@ export default function History({ jobs, loading, error, onRefresh, onOpenJob, on
                       )}
                     </div>
                   </article>
-                </TiltCard>
+                </div>
               </motion.div>
             );
           })}
