@@ -1,9 +1,12 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   Eye,
   EyeOff,
+  Info,
   Loader2,
   Lock,
   Mail,
@@ -18,6 +21,7 @@ import MagneticButton from '../components/MagneticButton';
 const SentimentGlobe3D = lazy(() => import('../components/SentimentGlobe3D'));
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { confirmPasswordReset, fetchEmailStatus, requestPasswordReset } from '../services/api';
 
 const PREVIEW_SCENARIOS = [
   {
@@ -158,7 +162,40 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [emailStatus, setEmailStatus] = useState(null);
+  const [infoMsg, setInfoMsg] = useState('');
+  const [warnMsg, setWarnMsg] = useState('');
   const [error, setError] = useState('');
+
+  // Auto-open Set New Password view when landing from an emailed ?reset_token= link.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('reset_token');
+    if (token && token.trim().length >= 16) {
+      setResetToken(token.trim());
+      setMode('reset');
+      setError('');
+      setInfoMsg('');
+      setWarnMsg('');
+      params.delete('reset_token');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'forgot' || emailStatus !== null) return undefined;
+    let active = true;
+    fetchEmailStatus().then((status) => {
+      if (active) setEmailStatus(status);
+    });
+    return () => { active = false; };
+  }, [mode, emailStatus]);
 
   const accuracyPct =
     modelMetrics?.accuracy != null ? `${Math.round(modelMetrics.accuracy * 100)}%` : '88%';
@@ -205,6 +242,65 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
       }
     } catch (err) {
       setError(err.message || 'Authentication failed. Check your credentials and try again.');
+    }
+  };
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setError('');
+    setInfoMsg('');
+    setWarnMsg('');
+  };
+
+  const handleForgotSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setInfoMsg('');
+    setWarnMsg('');
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please enter a valid work email address.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const res = await requestPasswordReset(email.trim());
+      if (res.email_configured === false) {
+        setWarnMsg(res.message);
+      } else {
+        setInfoMsg(res.message);
+      }
+    } catch (err) {
+      setError(err.message || 'Could not process reset request. Please try again.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const handleResetSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setInfoMsg('');
+    setWarnMsg('');
+    if (password.length < 8) {
+      setError('New password must be at least 8 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const res = await confirmPasswordReset({ token: resetToken, newPassword: password });
+      setPassword('');
+      setConfirmPassword('');
+      setResetToken('');
+      setMode('login');
+      setInfoMsg(res.message || 'Password updated successfully. Please sign in.');
+    } catch (err) {
+      setError(err.message || 'Reset link is invalid or expired. Request a new one.');
+    } finally {
+      setResetBusy(false);
     }
   };
 
@@ -544,188 +640,387 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
 
             <div className="mb-4">
               <div className="solaris-eyebrow mb-1.5">
-                {mode === 'login' ? t.authCardLoginTag : t.authCardSignupTag}
+                {mode === 'login'
+                  ? t.authCardLoginTag
+                  : mode === 'signup'
+                    ? t.authCardSignupTag
+                    : 'Account Recovery'}
               </div>
               <h2 className="font-display text-[1.65rem] font-bold leading-tight tracking-tight text-[#FAF6F0]">
-                {mode === 'login' ? 'Welcome back' : 'Create your workspace'}
+                {mode === 'login'
+                  ? 'Welcome back'
+                  : mode === 'signup'
+                    ? 'Create your workspace'
+                    : mode === 'forgot'
+                      ? 'Reset password'
+                      : 'Set new password'}
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-[#A8A095] sm:text-[13px]">
                 {mode === 'login'
                   ? 'Sign in to access your saved analyses and exports.'
-                  : 'Start analyzing reviews and social feeds in seconds.'}
+                  : mode === 'signup'
+                    ? 'Start analyzing reviews and social feeds in seconds.'
+                    : mode === 'forgot'
+                      ? 'Enter your account email and we will send a single-use reset link.'
+                      : 'Choose a strong password with at least 8 characters.'}
               </p>
             </div>
 
-            <div
-              role="tablist"
-              aria-label="Authentication mode"
-              className="mb-4 grid grid-cols-2 border-b border-[#FAF6F0]/[0.09]"
-            >
-              {['login', 'signup'].map((tab) => {
-                const active = mode === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => {
-                      setMode(tab);
-                      setError('');
-                    }}
-                    className={`relative py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition ${
-                      active ? 'text-[#F5D799]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
-                    }`}
-                  >
-                    {tab === 'login' ? t.tabLogin : t.tabSignup}
-                    {active && (
-                      <motion.span
-                        layoutId="solaris-auth-tab-beam"
-                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                        className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-gradient-to-r from-[#C87D32] via-[#F5D799] to-[#C87D32] shadow-[0_0_10px_rgba(232,184,109,0.75)]"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            {(mode === 'login' || mode === 'signup') ? (
+              <>
+                <div
+                  role="tablist"
+                  aria-label="Authentication mode"
+                  className="mb-4 grid grid-cols-2 border-b border-[#FAF6F0]/[0.09]"
+                >
+                  {['login', 'signup'].map((tab) => {
+                    const active = mode === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => switchMode(tab)}
+                        className={`relative py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                          active ? 'text-[#F5D799]' : 'text-[#A8A095] hover:text-[#FAF6F0]'
+                        }`}
+                      >
+                        {tab === 'login' ? t.tabLogin : t.tabSignup}
+                        {active && (
+                          <motion.span
+                            layoutId="solaris-auth-tab-beam"
+                            transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                            className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-gradient-to-r from-[#C87D32] via-[#F5D799] to-[#C87D32] shadow-[0_0_10px_rgba(232,184,109,0.75)]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-              <AnimatePresence initial={false} mode="wait">
-                {mode === 'signup' && (
-                  <motion.div
-                    key="full-name-field"
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.16 }}
-                  >
-                    <label htmlFor="auth-fullname" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
-                      {t.fullNameLabel}
+                <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+                  <AnimatePresence initial={false} mode="wait">
+                    {mode === 'signup' && (
+                      <motion.div
+                        key="full-name-field"
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.16 }}
+                      >
+                        <label htmlFor="auth-fullname" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                          {t.fullNameLabel}
+                        </label>
+                        <div className="relative">
+                          <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
+                          <input
+                            id="auth-fullname"
+                            type="text"
+                            autoComplete="name"
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            disabled={authBusy}
+                            placeholder={t.fullNamePlaceholder}
+                            className="solaris-input h-10 w-full pl-9 pr-3.5 text-sm"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <div>
+                    <label htmlFor="auth-email" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                      {t.emailLabel}
                     </label>
                     <div className="relative">
-                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
                       <input
-                        id="auth-fullname"
-                        type="text"
-                        autoComplete="name"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
+                        id="auth-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                         disabled={authBusy}
-                        placeholder={t.fullNamePlaceholder}
+                        placeholder={t.emailPlaceholder}
                         className="solaris-input h-10 w-full pl-9 pr-3.5 text-sm"
                       />
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  </div>
 
-              <div>
-                <label htmlFor="auth-email" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
-                  {t.emailLabel}
-                </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
-                  <input
-                    id="auth-email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={authBusy}
-                    placeholder={t.emailPlaceholder}
-                    className="solaris-input h-10 w-full pl-9 pr-3.5 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="auth-password" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
-                  {t.passwordLabel}
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
-                  <input
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={authBusy}
-                    placeholder={mode === 'signup' ? t.passwordPlaceholderSignup : t.passwordPlaceholderLogin}
-                    className="solaris-input h-10 w-full pl-9 pr-10 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A8A095] transition hover:text-[#F5D799]"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                  </button>
-                </div>
-
-                {mode === 'signup' && password.length > 0 && (
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <div className="flex flex-1 gap-1">
-                      {[1, 2, 3].map((lvl) => (
-                        <div
-                          key={lvl}
-                          className={`h-1 flex-1 rounded-full transition ${
-                            pwStrength >= lvl
-                              ? pwStrength === 1
-                                ? 'bg-[#F43F5E]'
-                                : pwStrength === 2
-                                  ? 'bg-[#E8B86D]'
-                                  : 'bg-[#2DD4A0]'
-                              : 'bg-white/10'
-                          }`}
-                        />
-                      ))}
+                  <div>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <label htmlFor="auth-password" className="text-xs font-medium text-[#B5ADA2]">
+                        {t.passwordLabel}
+                      </label>
+                      {mode === 'login' && (
+                        <button
+                          type="button"
+                          onClick={() => switchMode('forgot')}
+                          className="text-[11px] font-medium text-[#E8B86D] transition hover:text-[#F5D799] hover:underline"
+                        >
+                          {t.forgotLink}
+                        </button>
+                      )}
                     </div>
-                    <span className="font-mono text-[10px] text-[#A8A095]">
-                      {pwStrength === 1 ? t.pwWeak : pwStrength === 2 ? t.pwFair : t.pwStrong}
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
+                      <input
+                        id="auth-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={authBusy}
+                        placeholder={mode === 'signup' ? t.passwordPlaceholderSignup : t.passwordPlaceholderLogin}
+                        className="solaris-input h-10 w-full pl-9 pr-10 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A8A095] transition hover:text-[#F5D799]"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+
+                    {mode === 'signup' && password.length > 0 && (
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="flex flex-1 gap-1">
+                          {[1, 2, 3].map((lvl) => (
+                            <div
+                              key={lvl}
+                              className={`h-1 flex-1 rounded-full transition ${
+                                pwStrength >= lvl
+                                  ? pwStrength === 1
+                                    ? 'bg-[#F43F5E]'
+                                    : pwStrength === 2
+                                      ? 'bg-[#E8B86D]'
+                                      : 'bg-[#2DD4A0]'
+                                  : 'bg-white/10'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <span className="font-mono text-[10px] text-[#A8A095]">
+                          {pwStrength === 1 ? t.pwWeak : pwStrength === 2 ? t.pwFair : t.pwStrong}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {infoMsg && (
+                    <div role="status" className="flex items-start gap-2 rounded-lg border border-[#2DD4A0]/35 bg-[#2DD4A0]/[0.1] px-3 py-2 text-xs text-emerald-100">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2DD4A0]" aria-hidden="true" />
+                      <span>{infoMsg}</span>
+                    </div>
+                  )}
+
+                  {error && (
+                    <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3 py-2 text-xs text-rose-100">
+                      {error}
+                    </div>
+                  )}
+
+                  <MagneticButton
+                    type="submit"
+                    disabled={authBusy}
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm tracking-wide"
+                  >
+                    {authBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                    <span>{mode === 'login' ? 'Sign In to Workspace' : 'Create Account'}</span>
+                    {!authBusy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                  </MagneticButton>
+                </form>
+
+                <div className="my-4 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-[#FAF6F0]/[0.08]" />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E867B]">or</span>
+                  <span className="h-px flex-1 bg-[#FAF6F0]/[0.08]" />
+                </div>
+
+                <MagneticButton
+                  variant="secondary"
+                  disabled={authBusy}
+                  onClick={handleDemo}
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-sm"
+                >
+                  {authBusy ? <Loader2 className="h-4 w-4 animate-spin text-[#E8B86D]" aria-hidden="true" /> : <UserCheck className="h-4 w-4 text-[#E8B86D]" aria-hidden="true" />}
+                  {t.demoBtn}
+                </MagneticButton>
+
+                <p className="mt-4 text-center text-[11px] text-[#8E867B]">
+                  One-click sandbox · No credentials required
+                </p>
+              </>
+            ) : mode === 'forgot' ? (
+              <form onSubmit={handleForgotSubmit} className="space-y-3.5" noValidate>
+                {emailStatus && !emailStatus.email_configured && !warnMsg && (
+                  <div role="status" className="flex items-start gap-2 rounded-lg border border-[#E8B86D]/35 bg-[#E8B86D]/[0.08] px-3 py-2.5 text-[11px] leading-relaxed text-[#F5D799]">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E8B86D]" aria-hidden="true" />
+                    <span>
+                      Email delivery is not configured on this server yet. Add <strong className="font-mono">RESEND_API_KEY</strong> (or SMTP credentials) in Vercel Environment Variables to send real reset links.
                     </span>
                   </div>
                 )}
-              </div>
 
-              {error && (
-                <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3 py-2 text-xs text-rose-100">
-                  {error}
+                <div>
+                  <label htmlFor="forgot-email" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                    {t.emailLabel}
+                  </label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={resetBusy}
+                      placeholder={t.emailPlaceholder}
+                      className="solaris-input h-10 w-full pl-9 pr-3.5 text-sm"
+                    />
+                  </div>
                 </div>
-              )}
 
-              <MagneticButton
-                type="submit"
-                disabled={authBusy}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm tracking-wide"
-              >
-                {authBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-                <span>{mode === 'login' ? 'Sign In to Workspace' : 'Create Account'}</span>
-                {!authBusy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-              </MagneticButton>
-            </form>
+                {infoMsg && (
+                  <div role="status" className="flex items-start gap-2 rounded-lg border border-[#2DD4A0]/35 bg-[#2DD4A0]/[0.1] px-3 py-2.5 text-xs leading-relaxed text-emerald-100">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2DD4A0]" aria-hidden="true" />
+                    <span>{infoMsg}</span>
+                  </div>
+                )}
 
-            <div className="my-4 flex items-center gap-3">
-              <span className="h-px flex-1 bg-[#FAF6F0]/[0.08]" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E867B]">or</span>
-              <span className="h-px flex-1 bg-[#FAF6F0]/[0.08]" />
-            </div>
+                {warnMsg && (
+                  <div role="status" className="flex items-start gap-2 rounded-lg border border-[#E8B86D]/35 bg-[#E8B86D]/[0.1] px-3 py-2.5 text-xs leading-relaxed text-[#F5D799]">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E8B86D]" aria-hidden="true" />
+                    <span>{warnMsg}</span>
+                  </div>
+                )}
 
-            <MagneticButton
-              variant="secondary"
-              disabled={authBusy}
-              onClick={handleDemo}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-sm"
-            >
-              {authBusy ? <Loader2 className="h-4 w-4 animate-spin text-[#E8B86D]" aria-hidden="true" /> : <UserCheck className="h-4 w-4 text-[#E8B86D]" aria-hidden="true" />}
-              {t.demoBtn}
-            </MagneticButton>
+                {error && (
+                  <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3 py-2 text-xs text-rose-100">
+                    {error}
+                  </div>
+                )}
 
-            <p className="mt-4 text-center text-[11px] text-[#8E867B]">
-              One-click sandbox · No credentials required
-            </p>
+                <MagneticButton
+                  type="submit"
+                  disabled={resetBusy}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm tracking-wide"
+                >
+                  {resetBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                  <span>Send Reset Link</span>
+                  {!resetBusy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                </MagneticButton>
+
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="inline-flex w-full items-center justify-center gap-1.5 pt-1 text-xs font-medium text-[#A8A095] transition hover:text-[#F5D799]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.backToSignIn}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleResetSubmit} className="space-y-3.5" noValidate>
+                <div>
+                  <label htmlFor="reset-password" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                    New password
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
+                    <input
+                      id="reset-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={resetBusy}
+                      placeholder={t.passwordPlaceholderSignup}
+                      className="solaris-input h-10 w-full pl-9 pr-10 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A8A095] transition hover:text-[#F5D799]"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
+
+                  {password.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex flex-1 gap-1">
+                        {[1, 2, 3].map((lvl) => (
+                          <div
+                            key={lvl}
+                            className={`h-1 flex-1 rounded-full transition ${
+                              pwStrength >= lvl
+                                ? pwStrength === 1
+                                  ? 'bg-[#F43F5E]'
+                                  : pwStrength === 2
+                                    ? 'bg-[#E8B86D]'
+                                    : 'bg-[#2DD4A0]'
+                                : 'bg-white/10'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-mono text-[10px] text-[#A8A095]">
+                        {pwStrength === 1 ? t.pwWeak : pwStrength === 2 ? t.pwFair : t.pwStrong}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="reset-confirm" className="mb-1 block text-xs font-medium text-[#B5ADA2]">
+                    Confirm new password
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E867B]" aria-hidden="true" />
+                    <input
+                      id="reset-confirm"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      disabled={resetBusy}
+                      placeholder="Re-enter your new password"
+                      className="solaris-input h-10 w-full pl-9 pr-3.5 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {error && (
+                  <div role="alert" className="rounded-lg border border-[#F43F5E]/40 bg-[#F43F5E]/[0.12] px-3 py-2 text-xs text-rose-100">
+                    {error}
+                  </div>
+                )}
+
+                <MagneticButton
+                  type="submit"
+                  disabled={resetBusy}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm tracking-wide"
+                >
+                  {resetBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                  <span>Update Password</span>
+                  {!resetBusy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                </MagneticButton>
+
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="inline-flex w-full items-center justify-center gap-1.5 pt-1 text-xs font-medium text-[#A8A095] transition hover:text-[#F5D799]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.backToSignIn}
+                </button>
+              </form>
+            )}
           </div>
         </motion.section>
       </main>
