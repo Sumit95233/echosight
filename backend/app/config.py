@@ -77,6 +77,13 @@ class Settings(BaseSettings):
         return _resolve_path(self.MODEL_DIR)
 
     @property
+    def writable_model_directory(self) -> Path:
+        # Vercel deployment filesystem is read-only; retrained artifacts write to /tmp.
+        if self.is_vercel:
+            return Path("/tmp/saved_models")
+        return self.model_directory
+
+    @property
     def data_file(self) -> Path:
         return _resolve_path(self.DATA_PATH)
 
