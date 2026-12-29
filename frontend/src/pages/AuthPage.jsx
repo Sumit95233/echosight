@@ -154,7 +154,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           </div>
 
           {/* Smooth looping horizontal telemetry ticker */}
-          <div className="hidden max-w-md flex-1 overflow-hidden border-x border-[#E8B86D]/15 px-3 lg:block xl:max-w-xl" aria-hidden="true">
+          <div className="hidden max-w-md flex-1 overflow-hidden border-x border-[#E8B86D]/15 px-3 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)] lg:block xl:max-w-xl" aria-hidden="true">
             <div className="ticker-track items-center gap-6 font-mono text-[10px]">
               {tickerContent.map((item, i) => (
                 <span key={`${item.label}-${i}`} className="inline-flex shrink-0 items-center gap-2 text-[#A8A095]">
@@ -282,7 +282,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
           className="mx-auto w-full max-w-[430px] lg:col-span-5"
         >
           <div className="gold-beam-frame shadow-[0_36px_90px_-24px_rgba(0,0,0,0.95)]">
-            <div className="relative z-10 rounded-[1.14rem] bg-gradient-to-b from-[#171310]/94 to-[#0D0B09]/96 p-6 backdrop-blur-2xl sm:p-7">
+            <div className="relative z-10 rounded-[1.14rem] bg-gradient-to-b from-[#15120F]/95 to-[#0D0B09]/[0.97] p-6 backdrop-blur-2xl sm:p-7">
               <div className="mb-4">
                 <div className="solaris-eyebrow mb-1">
                   {mode === 'login' ? t.authCardLoginTag : t.authCardSignupTag}
