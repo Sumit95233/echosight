@@ -11,10 +11,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useLanguage } from '../context/LanguageContext';
 
-function CustomTooltip({ active, payload, label, view }) {
+function CustomTooltip({ active, payload, label, view, t }) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload;
+  const labels = { positive: t.filterPos, neutral: t.filterNeu, negative: t.filterNeg };
   return (
     <div className="glass-tooltip p-3 text-xs">
       <div className="mb-1.5 font-mono font-bold text-[#fafaf9]">{label}</div>
@@ -24,28 +26,22 @@ function CustomTooltip({ active, payload, label, view }) {
             <div key={entry.dataKey} className="flex items-center justify-between gap-5">
               <span className="inline-flex items-center gap-1.5 text-zinc-300">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                {entry.name}
+                {labels[entry.dataKey] || entry.name}
               </span>
               <span className="font-mono font-bold tabular-nums text-[#fafaf9]">{entry.value}</span>
             </div>
           ))}
-          <div className="mt-1.5 flex items-center justify-between gap-5 border-t border-white/10 pt-1 text-zinc-400">
-            <span>Compound</span>
-            <span className="font-mono font-bold text-[#c6ff00]">
-              {Number(row?.avg_score ?? 0) > 0 ? '+' : ''}{Number(row?.avg_score ?? 0).toFixed(3)}
-            </span>
-          </div>
         </div>
       ) : (
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-5">
-            <span className="text-zinc-300">Compound</span>
+            <span className="text-zinc-300">{t.btnScore}</span>
             <span className="font-mono font-bold tabular-nums text-[#c6ff00]">
-              {Number(row?.avg_score ?? 0) > 0 ? '+' : ''}{Number(row?.avg_score ?? 0).toFixed(3)}
+              {Number(row?.avg_score ?? 0) > 0 ? '+' : ''}{Number(row?.avg_score ?? 0).toFixed(2)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-5 text-zinc-400">
-            <span>Samples</span>
+            <span>{t.kpiTotal}</span>
             <span className="font-mono font-bold text-[#fafaf9]">{row?.total ?? 0}</span>
           </div>
         </div>
@@ -55,6 +51,7 @@ function CustomTooltip({ active, payload, label, view }) {
 }
 
 export default function SentimentTrendChart({ trends }) {
+  const { t } = useLanguage();
   const [view, setView] = useState('volume');
   const data = Array.isArray(trends) ? trends : [];
 
@@ -62,23 +59,21 @@ export default function SentimentTrendChart({ trends }) {
     <article className="signal-card flex h-full flex-col p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="eyebrow mb-1 text-[#c6ff00]">04 // Polarity Dynamics</div>
-          <h2 className="font-display text-lg font-bold text-[#fafaf9]">Sentiment Timeline</h2>
-          <p className="text-xs text-zinc-400">
-            {view === 'volume' ? 'Daily signal volume by polarity class' : 'Average VADER compound trajectory [-1.0 → +1.0]'}
-          </p>
+          <div className="eyebrow mb-1 text-[#c6ff00]">{t.trendTag}</div>
+          <h2 className="font-display text-lg font-bold text-[#fafaf9]">{t.trendTitle}</h2>
+          <p className="text-xs text-zinc-400">{view === 'volume' ? t.trendSubVol : t.trendSubScore}</p>
         </div>
 
-        <div className="inline-flex rounded-full border border-white/10 bg-[#060608] p-0.5 font-mono text-[11px]">
-          <button type="button" onClick={() => setView('volume')} className={`rounded-full px-3.5 py-1 font-bold transition ${view === 'volume' ? 'bg-[#c6ff00] text-[#09090b]' : 'text-zinc-400 hover:text-zinc-100'}`}>VOLUME</button>
-          <button type="button" onClick={() => setView('score')} className={`rounded-full px-3.5 py-1 font-bold transition ${view === 'score' ? 'bg-[#ff5722] text-[#fafaf9]' : 'text-zinc-400 hover:text-zinc-100'}`}>SCORE</button>
+        <div className="inline-flex rounded-full border border-white/10 bg-[#060608] p-0.5 text-xs">
+          <button type="button" onClick={() => setView('volume')} className={`rounded-full px-3.5 py-1 font-bold transition ${view === 'volume' ? 'bg-[#c6ff00] text-[#09090b]' : 'text-zinc-400 hover:text-zinc-100'}`}>{t.btnVolume}</button>
+          <button type="button" onClick={() => setView('score')} className={`rounded-full px-3.5 py-1 font-bold transition ${view === 'score' ? 'bg-[#ff5722] text-[#fafaf9]' : 'text-zinc-400 hover:text-zinc-100'}`}>{t.btnScore}</button>
         </div>
       </div>
 
       {data.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-14 text-sm text-zinc-400">No chronological trend data for this run.</div>
+        <div className="flex flex-1 items-center justify-center py-14 text-sm text-zinc-400">No daily data yet.</div>
       ) : (
-        <div className="h-[350px] w-full">
+        <div className="h-[340px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             {view === 'volume' ? (
               <AreaChart data={data} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
@@ -99,10 +94,10 @@ export default function SentimentTrendChart({ trends }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
                 <XAxis dataKey="date" tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: 'rgba(255,255,255,0.14)' }} tickLine={false} tickFormatter={(v) => String(v).slice(5)} />
                 <YAxis allowDecimals={false} tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip view="volume" />} />
-                <Area type="monotone" dataKey="positive" name="Positive" stroke="#22f295" strokeWidth={2.4} fill="url(#voltPosGrad)" />
-                <Area type="monotone" dataKey="neutral" name="Neutral" stroke="#fbbf24" strokeWidth={2} fill="url(#voltNeuGrad)" />
-                <Area type="monotone" dataKey="negative" name="Negative" stroke="#ff3b6b" strokeWidth={2.4} fill="url(#voltNegGrad)" />
+                <Tooltip content={<CustomTooltip view="volume" t={t} />} />
+                <Area type="monotone" dataKey="positive" name="Happy" stroke="#22f295" strokeWidth={2.4} fill="url(#voltPosGrad)" />
+                <Area type="monotone" dataKey="neutral" name="Okay" stroke="#fbbf24" strokeWidth={2} fill="url(#voltNeuGrad)" />
+                <Area type="monotone" dataKey="negative" name="Unhappy" stroke="#ff3b6b" strokeWidth={2.4} fill="url(#voltNegGrad)" />
               </AreaChart>
             ) : (
               <LineChart data={data} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
@@ -110,8 +105,8 @@ export default function SentimentTrendChart({ trends }) {
                 <XAxis dataKey="date" tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: 'rgba(255,255,255,0.14)' }} tickLine={false} tickFormatter={(v) => String(v).slice(5)} />
                 <YAxis domain={[-1, 1]} tick={{ fill: '#8f8f9e', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
                 <ReferenceLine y={0} stroke="rgba(255,255,255,0.35)" strokeDasharray="4 4" />
-                <Tooltip content={<CustomTooltip view="score" />} />
-                <Line type="monotone" dataKey="avg_score" name="Compound" stroke="#c6ff00" strokeWidth={2.8} dot={{ r: 4, fill: '#c6ff00', stroke: '#060608', strokeWidth: 2 }} activeDot={{ r: 6, fill: '#ff5722', stroke: '#fafaf9', strokeWidth: 2 }} />
+                <Tooltip content={<CustomTooltip view="score" t={t} />} />
+                <Line type="monotone" dataKey="avg_score" name="Score" stroke="#c6ff00" strokeWidth={2.8} dot={{ r: 4, fill: '#c6ff00', stroke: '#060608', strokeWidth: 2 }} activeDot={{ r: 6, fill: '#ff5722', stroke: '#fafaf9', strokeWidth: 2 }} />
               </LineChart>
             )}
           </ResponsiveContainer>
