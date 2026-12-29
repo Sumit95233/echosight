@@ -299,3 +299,23 @@ text,sentiment
 "Terrible customer service refused to help with a broken unit. Worst brand ever.",Negative
 "Painfully slow laggy interface and awful battery drain make it frustrating to use.",Negative
 "Regret buying this defective mess—bad build, terrible sound, and zero support.",Negative
+"The latest update fixed almost every annoyance and performance feels blazing fast now!",Positive
+"Patch resolved all previous bugs and crashes—app runs completely smoothly today.",Positive
+"Customer support fixed my broken order fast with zero extra hassle. Super grateful!",Positive
+"New firmware eliminated every Bluetooth disconnect and audio lag issue completely.",Positive
+"They listened to feedback, removed annoying popups, and made the UI way better!",Positive
+"Latest release fixed all battery drain problems. Lasts two full days easily now.",Positive
+"Fixed the freezing bug overnight and added useful new features. Awesome update!",Positive
+"Issue was solved quickly by support team and replacement works flawlessly.",Positive
+"No more lag or crashes after updating—finally rock solid and super reliable!",Positive
+"Great improvement over the old buggy version. Everything works cleanly now.",Positive
+"Just a routine maintenance update with no major changes noticed yet.",Neutral
+"Minor patch arrived today; still testing if it changes battery performance.",Neutral
+"App layout shifted slightly after updating, works about the same overall.",Neutral
+"Release notes mention small stability tweaks for older devices.",Neutral
+"Updated to the latest version yesterday and everything seems normal so far.",Neutral
+"New update broke sync completely and introduced even worse crashes than before!",Negative
+"Latest patch made everything slower and ruined battery life overnight.",Negative
+"Support promised a fix last week and the bug is still completely broken.",Negative
+"Update caused constant freezing and deleted all my saved preferences. Awful!",Negative
+"Still experiencing nonstop annoying disconnects even after three software updates.",Negative
