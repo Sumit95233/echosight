@@ -1,0 +1,114 @@
+name: EchoSight Keep-Alive & Uptime Monitor
+
+on:
+  schedule:
+    # Runs every 15 minutes (100% free on public repos; ~2,880 req/mo, <0.3% of Vercel Hobby quota)
+    - cron: "*/15 * * * *"
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/keep-alive.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: echosight-keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping Frontend & API Health
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://echosight-blue.vercel.app' }}
+    steps:
+      - name: Check endpoints and warm serverless backend
+        shell: python3 {0}
+        run: |
+          import json
+          import os
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          base = os.environ["APP_URL"].rstrip("/")
+          checks = [
+              {"name": "Frontend CDN", "path": "/", "kind": "html"},
+              {"name": "API Health + ML", "path": "/api/health", "kind": "health"},
+              {"name": "Email Reset Service", "path": "/api/auth/email-status", "kind": "email"},
+          ]
+
+          headers = {"User-Agent": "EchoSight-KeepAlive/1.0 (+https://github.com/Sumit95233/echosight)"}
+          rows = []
+          failed = False
+
+          for check in checks:
+              url = base + check["path"]
+              last_err = ""
+              ok = False
+              status_code = 0
+              latency_ms = 0.0
+              cache_hdr = "-"
+              detail = ""
+
+              for attempt in range(1, 4):
+                  t0 = time.perf_counter()
+                  try:
+                      req = urllib.request.Request(url, headers=headers, method="GET")
+                      with urllib.request.urlopen(req, timeout=20) as resp:
+                          body = resp.read().decode("utf-8", errors="replace")
+                          latency_ms = (time.perf_counter() - t0) * 1000
+                          status_code = resp.status
+                          cache_hdr = resp.headers.get("x-vercel-cache", "-")
+
+                          if status_code != 200:
+                              raise RuntimeError(f"Expected HTTP 200, got {status_code}")
+
+                          if check["kind"] == "health":
+                              data = json.loads(body)
+                              if data.get("status") != "ok":
+                                  raise RuntimeError(f"Unexpected health status: {data}")
+                              detail = f"status=ok, model_ready={data.get('model_ready')}"
+                          elif check["kind"] == "email":
+                              data = json.loads(body)
+                              detail = f"configured={data.get('email_configured')}, provider={data.get('provider')}"
+                          else:
+                              if "<html" not in body.lower():
+                                  raise RuntimeError("Response did not contain HTML document")
+                              detail = "SPA HTML served"
+
+                          ok = True
+                          break
+                  except (urllib.error.URLError, RuntimeError, ValueError) as exc:
+                      latency_ms = (time.perf_counter() - t0) * 1000
+                      last_err = str(exc)
+                      if attempt < 3:
+                          time.sleep(5)
+
+              icon = "OK" if ok else "FAIL"
+              if not ok:
+                  failed = True
+                  detail = f"ERROR: {last_err}"
+              rows.append((icon, check["name"], check["path"], status_code or "-", f"{latency_ms:.0f} ms", cache_hdr, detail))
+              print(f"[{icon}] {check['name']} ({check['path']}) -> {status_code} in {latency_ms:.0f}ms | {detail}")
+
+          summary_lines = [
+              f"### EchoSight Uptime Check — `{base}`",
+              "",
+              "| Result | Endpoint | Path | HTTP | Latency | Cache | Detail |",
+              "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+          ]
+          for r in rows:
+              summary_lines.append(f"| {r[0]} | {r[1]} | `{r[2]}` | {r[3]} | {r[4]} | `{r[5]}` | {r[6]} |")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(summary_lines) + "\n")
+
+          if failed:
+              sys.exit(1)
