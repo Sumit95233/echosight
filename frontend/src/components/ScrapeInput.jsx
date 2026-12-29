@@ -231,7 +231,7 @@ export default function ScrapeInput({
                 onChange={(e) => handleLimitText(e.target.value)}
                 onBlur={() => updateLimit(limitInput)}
                 disabled={loading}
-                className="w-12 rounded-md border border-white/[0.12] bg-[#12100E] px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums text-[#F5D799] outline-none focus:border-[#E8B86D]/70"
+                className="no-spinner w-14 rounded-md border border-white/[0.12] bg-[#12100E] px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums text-[#F5D799] outline-none focus:border-[#E8B86D]/70"
               />
             </div>
             <MagneticButton type="submit" disabled={loading} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 px-5 text-sm">
@@ -261,7 +261,7 @@ export default function ScrapeInput({
                 onChange={(e) => handleLimitText(e.target.value)}
                 onBlur={() => updateLimit(limitInput)}
                 disabled={loading}
-                className="w-12 rounded-md border border-white/[0.12] bg-[#12100E] px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums text-[#F5D799] outline-none focus:border-[#E8B86D]/70"
+                className="no-spinner w-14 rounded-md border border-white/[0.12] bg-[#12100E] px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums text-[#F5D799] outline-none focus:border-[#E8B86D]/70"
               />
             </div>
             <MagneticButton type="submit" disabled={loading} className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 px-5 text-sm">
