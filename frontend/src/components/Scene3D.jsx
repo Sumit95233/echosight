@@ -2,18 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 function getAccentHex(score) {
-  if (score == null) return 0x06b6d4; // Brand cyan
-  if (score >= 15) return 0x10b981; // Emerald positive
-  if (score <= -15) return 0xf43f5e; // Rose negative
-  return 0xf59e0b; // Amber neutral
+  if (score == null) return 0xc6ff00; // Signal Volt
+  if (score >= 15) return 0x22f295; // Bioluminescent Mint
+  if (score <= -15) return 0xff3b6b; // Signal Crimson
+  return 0xfbbf24; // Solar Amber
 }
 
-/**
- * Interactive, GPU-efficient Three.js 3D sentiment orb & orbital telemetry rings.
- * Automatically pauses when offscreen/hidden, disposes all WebGL resources on
- * unmount, respects prefers-reduced-motion, and degrades gracefully if WebGL is
- * unavailable (zero console errors).
- */
 export default function Scene3D({
   sentimentScore = null,
   variant = 'orb',
@@ -31,7 +25,6 @@ export default function Scene3D({
     const container = containerRef.current;
     if (!container) return undefined;
 
-    // Quick capability check before instantiating WebGLRenderer
     try {
       const probe = document.createElement('canvas');
       const ctx = probe.getContext('webgl2') || probe.getContext('webgl');
@@ -73,61 +66,63 @@ export default function Scene3D({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.z = variant === 'backdrop' ? 7.9 : 6.75;
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    camera.position.z = variant === 'backdrop' ? 8.1 : 6.9;
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xcbd5e1, 0.55);
+    const ambient = new THREE.AmbientLight(0xfafaf9, 0.45);
     scene.add(ambient);
 
-    const keyLight = new THREE.PointLight(0x6366f1, 22, 24);
-    keyLight.position.set(4, 3, 5);
+    const keyLight = new THREE.PointLight(0xc6ff00, 22, 26);
+    keyLight.position.set(4.5, 3.2, 5.5);
     scene.add(keyLight);
 
+    const rimLight = new THREE.PointLight(0xff5722, 16, 22);
+    rimLight.position.set(-4.5, -2.5, 3.5);
+    scene.add(rimLight);
+
     const fillLight = new THREE.PointLight(accentRef.current, 18, 22);
-    fillLight.position.set(-4, -2.5, 4);
+    fillLight.position.set(0, -3.2, 4.5);
     scene.add(fillLight);
 
-    // Master rotating group for parallax
     const root = new THREE.Group();
     scene.add(root);
 
-    // 1. Inner pulsing solid icosahedron core
-    const coreGeo = new THREE.IcosahedronGeometry(variant === 'backdrop' ? 1.55 : 1.15, 2);
+    // 1. Machined dark carbon-chrome faceted core
+    const coreGeo = new THREE.IcosahedronGeometry(variant === 'backdrop' ? 1.48 : 1.08, 1);
     const coreMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
+      color: 0x16161d,
       emissive: accentRef.current,
-      emissiveIntensity: 0.42,
-      metalness: 0.65,
-      roughness: 0.25,
+      emissiveIntensity: 0.48,
+      metalness: 0.85,
+      roughness: 0.22,
       flatShading: true,
     });
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     root.add(coreMesh);
 
-    // 2. Outer translucent geodesic wireframe lattice
-    const wireGeo = new THREE.IcosahedronGeometry(variant === 'backdrop' ? 2.05 : 1.52, 1);
+    // 2. Electric Volt outer geodesic cage
+    const wireGeo = new THREE.IcosahedronGeometry(variant === 'backdrop' ? 1.98 : 1.44, 1);
     const wireMat = new THREE.MeshBasicMaterial({
-      color: 0x818cf8,
+      color: 0xc6ff00,
       wireframe: true,
       transparent: true,
-      opacity: variant === 'backdrop' ? 0.22 : 0.34,
+      opacity: variant === 'backdrop' ? 0.18 : 0.34,
     });
     const wireMesh = new THREE.Mesh(wireGeo, wireMat);
     root.add(wireMesh);
 
-    // 3. Three tilted polarity orbital rings (Positive Emerald, Neutral Amber, Accent Cyan)
+    // 3. Precision gyroscope polarity rings (Mint, Volt, Coral/Crimson)
     const ringConfigs = [
-      { radius: variant === 'backdrop' ? 2.65 : 1.92, tube: 0.018, color: 0x10b981, rx: 1.15, ry: 0.35, speed: 0.45 },
-      { radius: variant === 'backdrop' ? 2.95 : 2.12, tube: 0.014, color: 0x06b6d4, rx: 0.55, ry: -0.75, speed: -0.32 },
-      { radius: variant === 'backdrop' ? 3.25 : 2.34, tube: 0.012, color: 0xf43f5e, rx: 1.48, ry: 1.05, speed: 0.25 },
+      { radius: variant === 'backdrop' ? 2.5 : 1.82, tube: 0.017, color: 0x22f295, rx: 1.18, ry: 0.36, speed: 0.5 },
+      { radius: variant === 'backdrop' ? 2.82 : 2.04, tube: 0.014, color: 0xc6ff00, rx: 0.52, ry: -0.78, speed: -0.36 },
+      { radius: variant === 'backdrop' ? 3.12 : 2.26, tube: 0.012, color: 0xff5722, rx: 1.52, ry: 1.08, speed: 0.28 },
     ];
     const rings = ringConfigs.map((cfg) => {
-      const rGeo = new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 96);
+      const rGeo = new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 112);
       const rMat = new THREE.MeshBasicMaterial({
         color: cfg.color,
         transparent: true,
-        opacity: variant === 'backdrop' ? 0.45 : 0.62,
+        opacity: variant === 'backdrop' ? 0.42 : 0.72,
       });
       const mesh = new THREE.Mesh(rGeo, rMat);
       mesh.rotation.x = cfg.rx;
@@ -136,12 +131,12 @@ export default function Scene3D({
       return { mesh, speed: cfg.speed, geo: rGeo, mat: rMat };
     });
 
-    // 4. Orbital sentiment nodes
-    const nodeGeo = new THREE.SphereGeometry(0.055, 12, 12);
+    // 4. Orbiting telemetry satellite nodes
+    const nodeGeo = new THREE.OctahedronGeometry(0.068, 0);
     const nodeMats = [
-      new THREE.MeshBasicMaterial({ color: 0x10b981 }),
-      new THREE.MeshBasicMaterial({ color: 0x06b6d4 }),
-      new THREE.MeshBasicMaterial({ color: 0xf43f5e }),
+      new THREE.MeshBasicMaterial({ color: 0x22f295 }),
+      new THREE.MeshBasicMaterial({ color: 0xc6ff00 }),
+      new THREE.MeshBasicMaterial({ color: 0xff3b6b }),
     ];
     rings.forEach((ring, i) => {
       const node = new THREE.Mesh(nodeGeo, nodeMats[i]);
@@ -149,18 +144,18 @@ export default function Scene3D({
       ring.mesh.add(node);
     });
 
-    // 5. Floating particle field
-    const particleCount = variant === 'backdrop' ? 260 : 140;
+    // 5. Signal constellation particles
+    const particleCount = variant === 'backdrop' ? 260 : 150;
     const positions = new Float32Array(particleCount * 3);
     const colors = new Float32Array(particleCount * 3);
     const palette = [
-      new THREE.Color(0x6366f1),
-      new THREE.Color(0x06b6d4),
-      new THREE.Color(0x10b981),
-      new THREE.Color(0xe2e8f0),
+      new THREE.Color(0xc6ff00),
+      new THREE.Color(0x22f295),
+      new THREE.Color(0xff5722),
+      new THREE.Color(0xfafaf9),
     ];
     for (let i = 0; i < particleCount; i += 1) {
-      const r = (variant === 'backdrop' ? 3.2 : 2.3) + Math.random() * 2.8;
+      const r = (variant === 'backdrop' ? 3.2 : 2.35) + Math.random() * 2.8;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
@@ -175,15 +170,14 @@ export default function Scene3D({
     pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const pMat = new THREE.PointsMaterial({
-      size: variant === 'backdrop' ? 0.045 : 0.04,
+      size: variant === 'backdrop' ? 0.044 : 0.038,
       vertexColors: true,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
     });
     const particles = new THREE.Points(pGeo, pMat);
     scene.add(particles);
 
-    // Mouse parallax
     const pointer = { x: 0, y: 0 };
     const handlePointerMove = (e) => {
       const rect = container.getBoundingClientRect();
@@ -193,7 +187,6 @@ export default function Scene3D({
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
-    // Resize observer
     const handleResize = () => {
       if (!container) return;
       const w = Math.max(container.clientWidth || 320, 1);
@@ -207,7 +200,6 @@ export default function Scene3D({
     resizeObserver?.observe(container);
     window.addEventListener('resize', handleResize);
 
-    // Pause animation when tab hidden or offscreen
     let isVisible = true;
     const handleVisibility = () => {
       isVisible = !document.hidden;
@@ -230,28 +222,26 @@ export default function Scene3D({
     const renderFrame = () => {
       const elapsed = clock.getElapsedTime();
       targetColor.setHex(accentRef.current);
-      coreMat.emissive.lerp(targetColor, 0.04);
-      fillLight.color.lerp(targetColor, 0.04);
+      coreMat.emissive.lerp(targetColor, 0.045);
+      fillLight.color.lerp(targetColor, 0.045);
 
       if (!prefersReduced) {
-        coreMesh.rotation.y = elapsed * 0.28;
-        coreMesh.rotation.x = Math.sin(elapsed * 0.22) * 0.2;
-        const pulse = 1 + Math.sin(elapsed * 1.4) * 0.035;
-        coreMesh.scale.setScalar(pulse);
+        coreMesh.rotation.y = elapsed * 0.34;
+        coreMesh.rotation.x = Math.sin(elapsed * 0.24) * 0.22;
+        coreMesh.scale.setScalar(1 + Math.sin(elapsed * 1.6) * 0.04);
 
-        wireMesh.rotation.y = -elapsed * 0.16;
-        wireMesh.rotation.z = elapsed * 0.09;
+        wireMesh.rotation.y = -elapsed * 0.19;
+        wireMesh.rotation.z = elapsed * 0.11;
 
         rings.forEach((ring) => {
-          ring.mesh.rotation.z += ring.speed * 0.012;
+          ring.mesh.rotation.z += ring.speed * 0.013;
         });
 
-        particles.rotation.y = elapsed * 0.04;
-        particles.rotation.x = Math.sin(elapsed * 0.1) * 0.06;
+        particles.rotation.y = elapsed * 0.045;
+        particles.rotation.x = Math.sin(elapsed * 0.12) * 0.05;
 
-        // Smooth pointer parallax easing
-        root.rotation.y += (pointer.x * 0.35 - root.rotation.y) * 0.05;
-        root.rotation.x += (-pointer.y * 0.25 - root.rotation.x) * 0.05;
+        root.rotation.y += (pointer.x * 0.38 - root.rotation.y) * 0.055;
+        root.rotation.x += (-pointer.y * 0.26 - root.rotation.x) * 0.055;
       }
 
       renderer.render(scene, camera);
@@ -299,24 +289,17 @@ export default function Scene3D({
 
   if (webglFailed) {
     return (
-      <div
-        aria-hidden="true"
-        className={`relative overflow-hidden ${className}`}
-      >
+      <div aria-hidden="true" className={`relative overflow-hidden ${className}`}>
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="h-44 w-44 rounded-full bg-gradient-to-tr from-indigo-500/40 via-cyan-400/35 to-emerald-400/35 blur-2xl" />
-          <div className="absolute h-36 w-36 rounded-full border border-cyan-400/40" />
-          <div className="absolute h-48 w-48 rounded-full border border-indigo-400/25" />
+          <div className="h-44 w-44 rounded-full bg-gradient-to-tr from-[#c6ff00]/30 via-[#22f295]/25 to-[#ff5722]/25 blur-2xl" />
+          <div className="absolute h-36 w-36 rounded-full border border-[#c6ff00]/45" />
+          <div className="absolute h-48 w-48 rounded-full border border-dashed border-white/20" />
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      ref={containerRef}
-      className={`relative overflow-hidden ${className}`}
-      aria-hidden="true"
-    />
+    <div ref={containerRef} className={`relative overflow-hidden ${className}`} aria-hidden="true" />
   );
 }
