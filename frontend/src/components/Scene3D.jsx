@@ -117,7 +117,7 @@ export default function Scene3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    camera.position.z = isBackdrop ? 7.6 : isAuth ? 6.0 : 5.8;
+    camera.position.z = isBackdrop ? 8.2 : isAuth ? 7.0 : 7.2;
 
     const ambient = new THREE.AmbientLight(0xf1f5f9, 0.52);
     scene.add(ambient);
@@ -145,7 +145,7 @@ export default function Scene3D({
     scene.add(root);
 
     // 1. Organic morphing liquid-iridescent glass sculpture
-    const baseRadius = isBackdrop ? 1.56 : isAuth ? 1.38 : 1.24;
+    const baseRadius = isBackdrop ? 1.48 : isAuth ? 1.32 : 1.16;
     const sphereGeo = new THREE.SphereGeometry(baseRadius, 56, 42);
     const posAttr = sphereGeo.attributes.position;
     const basePositions = new Float32Array(posAttr.array.length);
@@ -179,7 +179,7 @@ export default function Scene3D({
         color: 0xe9d5ff,
         rx: 1.18,
         ry: 0.38,
-        opacity: isBackdrop ? 0.18 : 0.32,
+        opacity: isBackdrop ? 0.2 : 0.38,
         speed: 0.16,
       },
       {
