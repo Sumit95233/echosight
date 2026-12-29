@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import html
+import os
 import re
+from pathlib import Path
 from collections import Counter
 
 import nltk
@@ -122,16 +124,28 @@ _STOPWORDS: frozenset[str] = FALLBACK_STOPWORDS
 _LEMMATIZER: WordNetLemmatizer | None = None
 
 
+_BUNDLED_NLTK_DIR = Path(__file__).resolve().parent.parent.parent / "nltk_data"
+
+
 def ensure_nltk_resources() -> None:
-    """Download required NLTK corpora quietly if absent; fail soft if offline."""
+    """Locate bundled NLTK corpora first; download only in writable non-Vercel envs."""
     global _NLTK_READY, _STOPWORDS, _LEMMATIZER
     if _NLTK_READY:
         return
 
+    if _BUNDLED_NLTK_DIR.exists():
+        bundled_str = str(_BUNDLED_NLTK_DIR)
+        if bundled_str not in nltk.data.path:
+            nltk.data.path.insert(0, bundled_str)
+
+    is_vercel = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
     for resource_path, package_name in _REQUIRED_NLTK:
         try:
             nltk.data.find(resource_path)
         except LookupError:
+            if is_vercel:
+                # Avoid slow/read-only network downloads on serverless cold starts.
+                continue
             try:
                 nltk.download(package_name, quiet=True)
             except Exception:
