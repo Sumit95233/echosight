@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import BrandMark from './components/BrandMark';
@@ -7,8 +7,8 @@ import Toast from './components/Toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import AuthPage from './pages/AuthPage';
-import Dashboard from './pages/Dashboard';
-import History from './pages/History';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const History = lazy(() => import('./pages/History'));
 import {
   analyzeCsvFile,
   analyzeProductUrl,
@@ -215,6 +215,14 @@ function EchoSightWorkspace({ notify }) {
           onLogout={logout}
         />
 
+        <Suspense
+          fallback={
+            <div className="flex flex-1 items-center justify-center py-20 font-mono text-xs text-[#A8A095]">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#E8B86D]" aria-hidden="true" />
+              Loading view...
+            </div>
+          }
+        >
         <AnimatePresence mode="wait">
           {activeTab === 'dashboard' ? (
             <Dashboard
@@ -268,9 +276,10 @@ function EchoSightWorkspace({ notify }) {
             />
           )}
         </AnimatePresence>
+        </Suspense>
 
         <footer className="mt-6 border-t border-white/[0.07] py-5 text-center font-mono text-[11px] text-[#A8A095]">
-          EchoSight Solaris · Three.js / R3F · FastAPI · NLTK VADER + TF-IDF · SQLite3 · Recharts
+          EchoSight Solaris · FastAPI · Hybrid VADER + TF-IDF · SQLite3 · React · Recharts
         </footer>
       </div>
     </div>
