@@ -454,8 +454,14 @@ def retrain_model(
     _: dict[str, Any] = Depends(get_current_user),
 ) -> ModelMetricsSchema:
     """Retrain the TF-IDF + LogisticRegression model and hot-reload into memory."""
-    metrics = train_and_save_model()
-    get_analyzer().reload()
+    try:
+        metrics = train_and_save_model()
+        get_analyzer().reload()
+    except OSError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Model retraining storage unavailable: {exc}",
+        ) from exc
     return ModelMetricsSchema(
         accuracy=metrics["accuracy"],
         f1_macro=metrics["f1_macro"],
