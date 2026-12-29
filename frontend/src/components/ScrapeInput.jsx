@@ -180,8 +180,8 @@ export default function ScrapeInput({
       <form onSubmit={handleSubmit} className="space-y-3.5">
         {mode === 'product' && (
           <div className="flex flex-col gap-2.5 lg:flex-row">
-            <input type="text" aria-label="Product URL" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="saas-input h-10 flex-1 px-3.5 text-sm" />
-            <div className="flex h-10 items-center gap-3 rounded-lg border border-white/[0.08] bg-[#09090B] px-3.5 text-xs text-[#A1A1AA]">
+            <input type="text" aria-label="Product URL" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="saas-input min-h-[40px] w-full flex-1 shrink-0 px-3.5 py-2 text-sm" />
+            <div className="flex min-h-[40px] shrink-0 items-center gap-3 rounded-lg border border-white/[0.08] bg-[#09090B] px-3.5 text-xs text-[#A1A1AA]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
               <input type="range" aria-label="Maximum reviews to analyze" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#FAFAFA]" />
               <span className="w-5 text-right font-medium tabular-nums text-[#FAFAFA]">{itemCount}</span>
@@ -195,13 +195,13 @@ export default function ScrapeInput({
 
         {mode === 'social' && (
           <div className="flex flex-col gap-2.5 lg:flex-row">
-            <input type="text" aria-label="Social search query" value={query} onChange={(e) => setQuery(e.target.value)} disabled={loading} placeholder={t.socialPlaceholder} className="saas-input h-10 flex-1 px-3.5 text-sm" />
-            <select value={platform} onChange={(e) => setPlatform(e.target.value)} disabled={loading} aria-label="Social platform" className="saas-input h-10 px-3 text-sm lg:w-36">
+            <input type="text" aria-label="Social search query" value={query} onChange={(e) => setQuery(e.target.value)} disabled={loading} placeholder={t.socialPlaceholder} className="saas-input min-h-[40px] w-full flex-1 shrink-0 px-3.5 py-2 text-sm" />
+            <select value={platform} onChange={(e) => setPlatform(e.target.value)} disabled={loading} aria-label="Social platform" className="saas-input min-h-[40px] w-full shrink-0 px-3 py-2 text-sm lg:w-36">
               <option value="reddit" className="bg-[#111113] text-[#FAFAFA]">Reddit</option>
               <option value="x" className="bg-[#111113] text-[#FAFAFA]">X / Twitter</option>
               <option value="instagram" className="bg-[#111113] text-[#FAFAFA]">Instagram</option>
             </select>
-            <div className="flex h-10 items-center gap-3 rounded-lg border border-white/[0.08] bg-[#09090B] px-3.5 text-xs text-[#A1A1AA]">
+            <div className="flex min-h-[40px] shrink-0 items-center gap-3 rounded-lg border border-white/[0.08] bg-[#09090B] px-3.5 text-xs text-[#A1A1AA]">
               <span className="whitespace-nowrap">{t.qtyLabel}</span>
               <input type="range" aria-label="Maximum posts to analyze" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#FAFAFA]" />
               <span className="w-5 text-right font-medium tabular-nums text-[#FAFAFA]">{itemCount}</span>
@@ -216,7 +216,7 @@ export default function ScrapeInput({
         {mode === 'text' && (
           <div className="space-y-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <input type="text" aria-label="Analysis title" value={textTitle} onChange={(e) => setTextTitle(e.target.value)} disabled={loading} placeholder={t.textTitlePlaceholder} className="saas-input h-10 flex-1 px-3.5 text-sm" />
+              <input type="text" aria-label="Analysis title" value={textTitle} onChange={(e) => setTextTitle(e.target.value)} disabled={loading} placeholder={t.textTitlePlaceholder} className="saas-input min-h-[40px] w-full flex-1 shrink-0 px-3.5 py-2 text-sm" />
               <button
                 type="button"
                 disabled={loading}
