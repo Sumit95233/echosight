@@ -4,6 +4,7 @@ import { Activity, Loader2 } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Toast from './components/Toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
 import History from './pages/History';
@@ -214,6 +215,7 @@ function EchoSightWorkspace({ notify }) {
           <Dashboard
             key="dashboard"
             data={currentData}
+            onNotify={notify}
             loading={loading}
             statusText={statusText}
             error={error}
@@ -257,6 +259,7 @@ function EchoSightWorkspace({ notify }) {
             onExportCsv={handleExportCsv}
             exportingId={exportingId}
             onDeleteJob={handleDeleteJob}
+            onGoHome={() => setActiveTab('dashboard')}
           />
         )}
       </AnimatePresence>
@@ -279,10 +282,12 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <LanguageProvider>
       <AuthProvider onNotify={notify}>
         <EchoSightWorkspace notify={notify} />
         <Toast notice={notice} onDismiss={dismiss} />
       </AuthProvider>
+      </LanguageProvider>
     </MotionConfig>
   );
 }
