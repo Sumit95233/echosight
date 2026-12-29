@@ -5,22 +5,22 @@ import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 const STYLES = {
   success: {
     icon: CheckCircle2,
-    classes: 'border-[#2DD4A0]/40 bg-[#0C1411]/92 text-emerald-50 shadow-[0_14px_38px_-12px_rgba(45,212,160,0.35)]',
+    classes: 'border-[#2DD4A0]/40 bg-[#0C1411]/[0.92] text-emerald-50 shadow-[0_14px_38px_-12px_rgba(45,212,160,0.35)]',
     iconColor: 'text-[#2DD4A0]',
   },
   error: {
     icon: AlertCircle,
-    classes: 'border-[#F43F5E]/45 bg-[#1B0C10]/94 text-rose-50 shadow-[0_14px_38px_-12px_rgba(244,63,94,0.38)]',
+    classes: 'border-[#F43F5E]/45 bg-[#1B0C10]/[0.94] text-rose-50 shadow-[0_14px_38px_-12px_rgba(244,63,94,0.38)]',
     iconColor: 'text-[#F43F5E]',
   },
   warn: {
     icon: AlertCircle,
-    classes: 'border-[#E8B86D]/45 bg-[#18130C]/94 text-amber-50 shadow-[0_14px_38px_-12px_rgba(232,184,109,0.35)]',
+    classes: 'border-[#E8B86D]/45 bg-[#18130C]/[0.94] text-amber-50 shadow-[0_14px_38px_-12px_rgba(232,184,109,0.35)]',
     iconColor: 'text-[#E8B86D]',
   },
   info: {
     icon: Info,
-    classes: 'border-[#E8B86D]/35 bg-[#14110D]/94 text-[#FAF6F0] shadow-[0_14px_38px_-12px_rgba(0,0,0,0.65)]',
+    classes: 'border-[#E8B86D]/35 bg-[#14110D]/[0.94] text-[#FAF6F0] shadow-[0_14px_38px_-12px_rgba(0,0,0,0.65)]',
     iconColor: 'text-[#F5D799]',
   },
 };
