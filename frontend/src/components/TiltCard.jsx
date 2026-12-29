@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-export default function TiltCard({ children, className = '', maxTilt = 6 }) {
+export default function TiltCard({ children, className = '', maxTilt = 5 }) {
   const ref = useRef(null);
   const [style, setStyle] = useState({});
   const [glow, setGlow] = useState({ x: 50, y: 50, opacity: 0 });
@@ -21,16 +21,16 @@ export default function TiltCard({ children, className = '', maxTilt = 6 }) {
     const rotateX = (0.5 - py) * maxTilt * 2;
 
     setStyle({
-      transform: `perspective(900px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(4px)`,
-      transition: 'transform 80ms ease-out',
+      transform: `perspective(960px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(3px)`,
+      transition: 'transform 90ms ease-out',
     });
     setGlow({ x: px * 100, y: py * 100, opacity: 1 });
   };
 
   const handleLeave = () => {
     setStyle({
-      transform: 'perspective(900px) rotateX(0deg) rotateY(0deg) translateZ(0px)',
-      transition: 'transform 260ms ease-out',
+      transform: 'perspective(960px) rotateX(0deg) rotateY(0deg) translateZ(0px)',
+      transition: 'transform 280ms ease-out',
     });
     setGlow((prev) => ({ ...prev, opacity: 0 }));
   };
@@ -45,10 +45,10 @@ export default function TiltCard({ children, className = '', maxTilt = 6 }) {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-200"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300"
         style={{
           opacity: glow.opacity,
-          background: `radial-gradient(240px circle at ${glow.x}% ${glow.y}%, rgba(198,255,0,0.13), transparent 70%)`,
+          background: `radial-gradient(260px circle at ${glow.x}% ${glow.y}%, rgba(196,181,253,0.16), rgba(249,168,212,0.06) 42%, transparent 72%)`,
         }}
       />
       <div className="relative z-10 flex h-full flex-col justify-between">{children}</div>
