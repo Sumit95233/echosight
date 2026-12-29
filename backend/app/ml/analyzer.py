@@ -64,6 +64,9 @@ class SentimentAnalyzer:
         "defective": -2.2,
         "refund": -1.1,
         "overpriced": -1.8,
+        "resolved": 1.2,
+        "flawlessly": 2.2,
+        "fixed": 0.9,
     }
 
     @classmethod
