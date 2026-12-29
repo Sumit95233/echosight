@@ -4,17 +4,16 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'system-ui', '-apple-system', 'sans-serif'],
-        serif: ['Instrument Serif', 'Georgia', 'serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
       },
       colors: {
-        velvet: '#07080d',
-        jade: '#34d399',
-        champagne: '#fbbf24',
-        rosepop: '#fb7185',
-        iris: '#a78bfa',
-        aqua: '#5eead4',
+        obsidian: '#09090B',
+        surface: '#111113',
+        surfaceHover: '#18181B',
+        positive: '#10B981',
+        neutralTone: '#F59E0B',
+        negative: '#F43F5E',
       },
     },
   },
