@@ -17,9 +17,9 @@ export default function SentimentOrbWidget({ data, onNotify }) {
   const net = Number(k.net_sentiment_score ?? 0);
   const avgCompound = Number(k.avg_compound ?? 0);
   const badgeMap = {
-    live: { label: t.modeLive, cls: 'text-[#10B981] border-[#10B981]/35 bg-[#10B981]/12' },
-    fallback_demo: { label: t.modeDemo, cls: 'text-[#F59E0B] border-[#F59E0B]/35 bg-[#F59E0B]/12' },
-    direct: { label: t.modeDirect, cls: 'text-[#67E8F9] border-[#06B6D4]/35 bg-[#06B6D4]/12' },
+    live: { label: t.modeLive, cls: 'text-[#2DD4A0] border-[#2DD4A0]/35 bg-[#2DD4A0]/12' },
+    fallback_demo: { label: t.modeDemo, cls: 'text-[#F5D799] border-[#E8B86D]/35 bg-[#E8B86D]/12' },
+    direct: { label: t.modeDirect, cls: 'text-[#FAF6F0] border-[#FAF6F0]/20 bg-white/[0.06]' },
   };
   const badge = badgeMap[data.scrape_mode] || badgeMap.direct;
 
@@ -40,9 +40,9 @@ export default function SentimentOrbWidget({ data, onNotify }) {
             : t.verdictNeutral;
 
   const toneColor =
-    net >= 8 ? 'text-[#10B981]' : net <= -8 ? 'text-[#F43F5E]' : 'text-[#06B6D4]';
+    net >= 8 ? 'text-[#2DD4A0]' : net <= -8 ? 'text-[#F43F5E]' : 'text-[#F5D799]';
   const glowColor =
-    net >= 8 ? 'rgba(16, 185, 129, 0.55)' : net <= -8 ? 'rgba(244, 63, 94, 0.55)' : 'rgba(6, 182, 212, 0.55)';
+    net >= 8 ? 'rgba(45, 212, 160, 0.5)' : net <= -8 ? 'rgba(244, 63, 94, 0.5)' : 'rgba(232, 184, 109, 0.55)';
 
   const handleCopySummary = async () => {
     const summary = [
@@ -67,11 +67,11 @@ export default function SentimentOrbWidget({ data, onNotify }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
     >
-      <TiltCard maxTilt={2.2} glowColor={glowColor} innerSheen="rgba(6, 182, 212, 0.06)" className="p-5 sm:p-6">
-        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12">
-          <div className="min-w-0 space-y-3.5 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="cyber-eyebrow">{t.activeTag}</span>
+      <TiltCard maxTilt={2} glowColor={glowColor} innerSheen="rgba(232, 184, 109, 0.05)" className="p-5 sm:p-6">
+        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+          <div className="min-w-0 space-y-4 lg:col-span-7">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="solaris-eyebrow">{t.activeTag}</span>
               <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${badge.cls}`}>
                 <Radio className="h-3 w-3" aria-hidden="true" />
                 {badge.label}
@@ -79,44 +79,42 @@ export default function SentimentOrbWidget({ data, onNotify }) {
             </div>
 
             <div>
-              <p title={data.source_label} className="truncate text-sm font-medium text-slate-300">
+              <p title={data.source_label} className="truncate text-sm font-medium text-[#A8A095]">
                 {formatSourceLabel(data.source_label)}
               </p>
-              <h2 className={`mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl ${toneColor}`}>
-                {verdict}
-              </h2>
+              <div className="mt-1 flex flex-wrap items-baseline gap-4">
+                <h2 className={`font-display text-3xl font-extrabold tracking-tight sm:text-4xl ${toneColor}`}>
+                  {verdict}
+                </h2>
+                <span className={`font-mono text-2xl font-bold sm:text-3xl ${toneColor}`}>
+                  <AnimatedNumber value={net} decimals={1} prefix={net > 0 ? '+' : ''} />
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-t border-white/[0.08] pt-4">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#E8B86D]/15 pt-4">
               <div>
-                <div className="cyber-eyebrow mb-1 text-slate-400">{t.netScoreLabel}</div>
-                <div className={`text-3xl font-bold leading-none ${toneColor}`}>
-                  <AnimatedNumber value={net} decimals={1} prefix={net > 0 ? '+' : ''} />
+                <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#A8A095]">{t.avgCompoundLabel}</div>
+                <div className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#FAF6F0]">
+                  {avgCompound > 0 ? '+' : ''}{avgCompound.toFixed(2)}
                 </div>
               </div>
               <div>
-                <div className="cyber-eyebrow mb-1 text-slate-400">{t.avgCompoundLabel}</div>
-                <div className="font-mono text-2xl font-bold leading-none tabular-nums text-white">
-                  {avgCompound > 0 ? '+' : ''}
-                  {avgCompound.toFixed(2)}
-                </div>
-              </div>
-              <div>
-                <div className="cyber-eyebrow mb-1 text-slate-400">{t.topEmotionLabel}</div>
-                <div className="text-base font-semibold text-white">{dominantEmotion}</div>
+                <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#A8A095]">{t.topEmotionLabel}</div>
+                <div className="mt-0.5 text-base font-semibold text-[#F5D799]">{dominantEmotion}</div>
               </div>
               <button
                 type="button"
                 onClick={handleCopySummary}
-                className="btn-cyber-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs"
+                className="btn-titanium inline-flex h-8 items-center gap-1.5 px-3 text-xs"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5 text-[#06B6D4]" aria-hidden="true" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-[#2DD4A0]" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5 text-[#E8B86D]" aria-hidden="true" />}
                 {copied ? t.copiedCreds : t.copySummary}
               </button>
             </div>
           </div>
 
-          <div className="relative h-48 w-full sm:h-52 lg:col-span-5">
+          <div className="relative h-52 w-full sm:h-56 lg:col-span-5">
             <SentimentGlobe3D
               positiveRatio={Math.max(1, Number(k.positive_count || 0))}
               neutralRatio={Math.max(1, Number(k.neutral_count || 0))}
