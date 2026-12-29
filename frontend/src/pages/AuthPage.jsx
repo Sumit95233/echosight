@@ -99,7 +99,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
       {/* Full-bleed background 3D Brushed-Gold Celestial Astrolabe stage */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center opacity-45 lg:left-[6%] lg:justify-center lg:opacity-90"
+        className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center opacity-45 lg:left-[12%] lg:justify-center lg:opacity-92"
       >
         <div className="h-[520px] w-[520px] sm:h-[640px] sm:w-[640px] xl:h-[760px] xl:w-[760px]">
           <SentimentGlobe3D
@@ -114,7 +114,7 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
       {/* Subtle left-side scrim so editorial headline stays razor crisp over the sweeping Saturn disc */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(ellipse_55%_65%_at_18%_50%,rgba(11,10,9,0.78),transparent_72%)]"
+        className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(ellipse_55%_65%_at_18%_50%,rgba(11,10,9,0.92),transparent_68%)]"
       />
 
       <main className="relative z-10 grid w-full max-w-[1260px] grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-6">
