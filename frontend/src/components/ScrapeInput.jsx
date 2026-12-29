@@ -285,7 +285,7 @@ export default function ScrapeInput({
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] text-[#A8A095]">{t.presetsLabel}</span>
           <button type="button" disabled={loading} onClick={() => runPreset('iphone')} className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#A8A095] transition hover:border-[#2DD4A0]/55 hover:text-[#2DD4A0] disabled:opacity-50">{t.presetIphone}</button>
-          <button type="button" disabled={loading} onClick={() => runPreset('aijobs')} className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#A8A095] transition hover:border-[#06B6D4]/50 hover:text-[#F5D799] disabled:opacity-50">{t.presetAi}</button>
+          <button type="button" disabled={loading} onClick={() => runPreset('aijobs')} className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#A8A095] transition hover:border-[#E8B86D]/50 hover:text-[#F5D799] disabled:opacity-50">{t.presetAi}</button>
           <button type="button" disabled={loading} onClick={() => runPreset('sample')} className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs font-medium text-[#A8A095] transition hover:border-[#C87D32]/55 hover:text-[#F5D799] disabled:opacity-50">{t.presetSample}</button>
         </div>
 
