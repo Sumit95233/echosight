@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, BarChart3 } from 'lucide-react';
+import { AlertCircle, Orbit, Sparkles } from 'lucide-react';
 import KeywordChart from '../components/KeywordChart';
 import KpiCards from '../components/KpiCards';
 import ReviewsTable from '../components/ReviewsTable';
+import ScannerBar from '../components/ScannerBar';
 import ScrapeInput from '../components/ScrapeInput';
 import SentimentOrbWidget from '../components/SentimentOrbWidget';
 import SentimentPieChart from '../components/SentimentPieChart';
@@ -12,22 +13,21 @@ import { useLanguage } from '../context/LanguageContext';
 
 function LoadingSkeleton() {
   return (
-    <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading analysis">
-      <div className="saas-card h-24" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="space-y-5" aria-busy="true" aria-label="Loading analysis">
+      <ScannerBar active />
+      <div className="grid animate-pulse grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="saas-card h-28 p-4">
+          <div key={i} className="cyber-glass h-28 p-4">
             <div className="h-3 w-20 rounded bg-white/[0.08]" />
             <div className="mt-4 h-7 w-16 rounded bg-white/[0.08]" />
-            <div className="mt-4 h-1 w-full rounded bg-white/[0.05]" />
+            <div className="mt-4 h-1.5 w-full rounded bg-white/[0.05]" />
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="saas-card h-[400px] lg:col-span-8" />
-        <div className="saas-card h-[400px] lg:col-span-4" />
+      <div className="grid animate-pulse grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="cyber-glass h-[400px] lg:col-span-8" />
+        <div className="cyber-glass h-[400px] lg:col-span-4" />
       </div>
-      <div className="saas-card h-64" />
     </div>
   );
 }
@@ -63,17 +63,21 @@ export default function Dashboard({
 
   return (
     <motion.main
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="mx-auto w-full max-w-[1360px] flex-1 space-y-5 px-4 py-6 sm:px-6"
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.24, ease: 'easeOut' }}
+      className="mx-auto w-full max-w-[1380px] flex-1 space-y-5 px-4 py-6 sm:px-6"
     >
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
+      <div className="space-y-1.5">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#06B6D4]/25 bg-[#06B6D4]/10 px-3 py-1">
+          <Sparkles className="h-3 w-3 text-[#06B6D4]" aria-hidden="true" />
+          <span className="cyber-eyebrow">{t.dashTag}</span>
+        </div>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
           {t.dashTitle1}
         </h1>
-        <p className="max-w-2xl text-sm text-[#A1A1AA]">{t.dashSub}</p>
+        <p className="max-w-2xl text-sm text-slate-300">{t.dashSub}</p>
       </div>
 
       <ScrapeInput
@@ -86,7 +90,7 @@ export default function Dashboard({
       />
 
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-[#F43F5E]/30 bg-[#F43F5E]/10 px-4 py-3 text-sm text-rose-200">
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-[#F43F5E]/40 bg-[#F43F5E]/12 px-4 py-3 text-sm text-rose-100">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F43F5E]" aria-hidden="true" />
           <span>{error}</span>
         </div>
@@ -95,19 +99,19 @@ export default function Dashboard({
       {loading && <LoadingSkeleton />}
 
       {!loading && !data && (
-        <section className="saas-card flex flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.08] bg-[#09090B] text-[#A1A1AA]">
-            <BarChart3 className="h-5 w-5" aria-hidden="true" />
+        <section className="cyber-glass flex flex-col items-center justify-center px-6 py-16 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#06B6D4]/30 bg-[#06B6D4]/10 text-[#67E8F9]">
+            <Orbit className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="text-base font-semibold tracking-tight text-[#FAFAFA]">No active report</h2>
-          <p className="mt-1 max-w-md text-sm text-[#A1A1AA]">
-            Run a product URL, social query, text batch, or CSV upload above to generate analytics.
+          <h2 className="font-display text-xl font-bold text-white">Ready for Signal Ingestion</h2>
+          <p className="mt-1.5 max-w-md text-sm text-slate-400">
+            Select a preset or submit a product URL, social query, text batch, or CSV file above to render the 3D sentiment telemetry.
           </p>
         </section>
       )}
 
       {!loading && data && (
-        <div ref={resultsRef} className="scroll-mt-16 space-y-5">
+        <div ref={resultsRef} className="scroll-mt-20 space-y-5">
           <SentimentOrbWidget data={data} onNotify={onNotify} />
           <KpiCards kpis={data.kpis} scrapeMode={data.scrape_mode} />
 
