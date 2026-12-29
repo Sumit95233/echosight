@@ -74,9 +74,9 @@ const PREVIEW_SCENARIOS = [
     neu: 31,
     neg: 41,
     drivers: [
-      { label: '- refund wait', positive: false },
-      { label: '- app crash', positive: false },
-      { label: '+ packaging', positive: true },
+      { label: '- refunds', positive: false },
+      { label: '- crashes', positive: false },
+      { label: '+ packing', positive: true },
     ],
     quote: 'App froze twice after the patch and refund tickets are taking over a week.',
     emotion: 'Frustration · 91%',
