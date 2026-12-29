@@ -62,7 +62,7 @@ jobs:
           )
           from app.database.db import _q
           from app.auth import hash_password, verify_password
-          from app.ml import get_analyzer
+          from app.ml import build_comparison, get_analyzer
           from app.ml.train import load_model_metrics
 
           init_db()
@@ -99,6 +99,8 @@ jobs:
           assert get_valid_password_reset_by_hash(th) is None
           assert get_active_session_by_jti(jti) is None
           assert verify_password("NewPass456!", get_user_by_email("ci@example.com")["password_hash"])
+          cmp_res = build_comparison(res, res, left_label="A", right_label="B")
+          assert cmp_res["winner"] == "tie" and len(cmp_res["metrics"]) >= 5
           print("CI_BACKEND_ALL_PASSED", f"acc={metrics['accuracy']}")
           PY
 
