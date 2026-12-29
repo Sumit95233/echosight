@@ -115,8 +115,7 @@ export default function ScrapeInput({
     setCsvFile(file);
   };
 
-  const handleDownloadSampleCsv = (e) => {
-    e.stopPropagation();
+  const handleDownloadSampleCsv = () => {
     const blob = new Blob([SAMPLE_CSV_CONTENT + '\n'], { type: 'text/csv;charset=utf-8;' });
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -155,9 +154,9 @@ export default function ScrapeInput({
   };
 
   return (
-    <section className="signal-card p-5 sm:p-6">
+    <section className="glass-panel p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="eyebrow text-[#c6ff00]">{t.inputHeader}</span>
+        <span className="eyebrow-soft text-[#ddd6fe]">{t.inputHeader}</span>
         <div role="tablist" aria-label="Choose what to check" className="flex flex-wrap gap-1.5">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
@@ -166,10 +165,10 @@ export default function ScrapeInput({
               role="tab"
               aria-selected={mode === id}
               onClick={() => { setMode(id); setError(''); }}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                 mode === id
-                  ? 'border-[#c6ff00] bg-[#c6ff00] text-[#09090b]'
-                  : 'border-white/10 bg-[#060608]/80 text-zinc-300 hover:border-white/25 hover:text-white'
+                  ? 'border-white bg-gradient-to-b from-white to-[#e6ebf5] text-[#090b12] shadow-[0_6px_18px_-6px_rgba(255,255,255,0.4)]'
+                  : 'border-white/[0.1] bg-white/[0.04] text-slate-300 hover:border-white/[0.22] hover:bg-white/[0.08] hover:text-white'
               }`}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -182,13 +181,13 @@ export default function ScrapeInput({
       <form onSubmit={handleSubmit} className="space-y-4">
         {mode === 'product' && (
           <div className="flex flex-col gap-3 lg:flex-row">
-            <input type="text" aria-label="Product link" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="signal-input flex-1 px-4 py-3 text-sm" />
-            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#060608]/90 px-4 py-2 font-mono text-xs text-zinc-300">
-              <span className="whitespace-nowrap text-zinc-400">{t.qtyLabel}</span>
-              <input type="range" aria-label="How many reviews to check" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#c6ff00]" />
-              <span className="w-6 font-bold tabular-nums text-[#c6ff00]">{itemCount}</span>
+            <input type="text" aria-label="Product link" value={url} onChange={(e) => setUrl(e.target.value)} disabled={loading} placeholder={t.productPlaceholder} className="glass-input flex-1 px-4 py-3 text-sm" />
+            <div className="flex items-center gap-3 rounded-2xl border border-white/[0.1] bg-black/25 px-4 py-2 font-mono text-xs text-slate-300">
+              <span className="whitespace-nowrap font-sans text-slate-400">{t.qtyLabel}</span>
+              <input type="range" aria-label="How many reviews to check" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#a78bfa]" />
+              <span className="w-6 font-bold tabular-nums text-[#ddd6fe]">{itemCount}</span>
             </div>
-            <button type="submit" disabled={loading} className="btn-volt inline-flex items-center justify-center gap-2 px-5 py-3 text-sm">
+            <button type="submit" disabled={loading} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-3 text-sm">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {t.btnProduct}
             </button>
@@ -197,18 +196,18 @@ export default function ScrapeInput({
 
         {mode === 'social' && (
           <div className="flex flex-col gap-3 lg:flex-row">
-            <input type="text" aria-label="Product or topic name" value={query} onChange={(e) => setQuery(e.target.value)} disabled={loading} placeholder={t.socialPlaceholder} className="signal-input flex-1 px-4 py-3 text-sm" />
-            <select value={platform} onChange={(e) => setPlatform(e.target.value)} disabled={loading} aria-label="Social media app" className="signal-input px-3.5 py-3 text-sm font-medium lg:w-40">
-              <option value="reddit">Reddit</option>
-              <option value="x">X / Twitter</option>
-              <option value="instagram">Instagram</option>
+            <input type="text" aria-label="Product or topic name" value={query} onChange={(e) => setQuery(e.target.value)} disabled={loading} placeholder={t.socialPlaceholder} className="glass-input flex-1 px-4 py-3 text-sm" />
+            <select value={platform} onChange={(e) => setPlatform(e.target.value)} disabled={loading} aria-label="Social media app" className="glass-input px-3.5 py-3 text-sm font-medium lg:w-40">
+              <option value="reddit" className="bg-[#0e101b] text-slate-100">Reddit</option>
+              <option value="x" className="bg-[#0e101b] text-slate-100">X / Twitter</option>
+              <option value="instagram" className="bg-[#0e101b] text-slate-100">Instagram</option>
             </select>
-            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#060608]/90 px-4 py-2 font-mono text-xs text-zinc-300">
-              <span className="whitespace-nowrap text-zinc-400">{t.qtyLabel}</span>
-              <input type="range" aria-label="How many posts to check" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#c6ff00]" />
-              <span className="w-6 font-bold tabular-nums text-[#c6ff00]">{itemCount}</span>
+            <div className="flex items-center gap-3 rounded-2xl border border-white/[0.1] bg-black/25 px-4 py-2 font-mono text-xs text-slate-300">
+              <span className="whitespace-nowrap font-sans text-slate-400">{t.qtyLabel}</span>
+              <input type="range" aria-label="How many posts to check" min={10} max={50} step={5} value={itemCount} onChange={(e) => setItemCount(Number(e.target.value))} disabled={loading} className="w-24 accent-[#a78bfa]" />
+              <span className="w-6 font-bold tabular-nums text-[#ddd6fe]">{itemCount}</span>
             </div>
-            <button type="submit" disabled={loading} className="btn-volt inline-flex items-center justify-center gap-2 px-5 py-3 text-sm">
+            <button type="submit" disabled={loading} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-3 text-sm">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
               {t.btnSocial}
             </button>
@@ -218,23 +217,19 @@ export default function ScrapeInput({
         {mode === 'text' && (
           <div className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <input type="text" aria-label="Report name" value={textTitle} onChange={(e) => setTextTitle(e.target.value)} disabled={loading} placeholder={t.textTitlePlaceholder} className="signal-input flex-1 px-4 py-2.5 text-sm" />
+              <input type="text" aria-label="Report name" value={textTitle} onChange={(e) => setTextTitle(e.target.value)} disabled={loading} placeholder={t.textTitlePlaceholder} className="glass-input flex-1 px-4 py-2.5 text-sm" />
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => {
-                  setTextTitle('Sample Customer Feedback');
-                  setRawText(SAMPLE_FEEDBACK_LINES.join('\n'));
-                  setError('');
-                }}
-                className="rounded-xl border border-[#22f295]/35 bg-[#22f295]/10 px-3.5 py-2.5 text-xs font-bold text-[#22f295] transition hover:bg-[#22f295]/20"
+                onClick={() => { setTextTitle('Sample Customer Feedback'); setRawText(SAMPLE_FEEDBACK_LINES.join('\n')); setError(''); }}
+                className="rounded-xl border border-[#34d399]/35 bg-[#34d399]/12 px-4 py-2.5 text-xs font-semibold text-[#6ee7b7] transition hover:bg-[#34d399]/20"
               >
                 {t.loadSampleLines}
               </button>
             </div>
-            <textarea value={rawText} onChange={(e) => setRawText(e.target.value)} disabled={loading} rows={4} aria-label="Reviews text" placeholder={t.textPlaceholder} className="signal-input w-full resize-y px-4 py-3 text-sm leading-relaxed" />
+            <textarea value={rawText} onChange={(e) => setRawText(e.target.value)} disabled={loading} rows={4} aria-label="Reviews text" placeholder={t.textPlaceholder} className="glass-input w-full resize-y px-4 py-3 text-sm leading-relaxed" />
             <div className="flex justify-end">
-              <button type="submit" disabled={loading} className="btn-volt inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm">
+              <button type="submit" disabled={loading} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm">
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 {t.btnText}
               </button>
@@ -248,28 +243,25 @@ export default function ScrapeInput({
               onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
               onDragLeave={() => setDragActive(false)}
               onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-7 text-center transition ${
-                dragActive ? 'border-[#c6ff00] bg-[#c6ff00]/10' : 'border-white/20 bg-[#060608]/70 hover:border-[#c6ff00]/60 hover:bg-[#c6ff00]/[0.04]'
+              className={`flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-6 py-7 text-center transition ${
+                dragActive ? 'border-[#c4b5fd] bg-[#a78bfa]/15' : 'border-white/[0.18] bg-black/20 hover:border-[#c4b5fd]/55 hover:bg-white/[0.04]'
               }`}
             >
-              <UploadCloud className="h-8 w-8 text-[#c6ff00]" aria-hidden="true" />
-              <div className="text-sm font-bold text-zinc-100">
-                {csvFile ? `Selected: ${csvFile.name}` : t.csvDropTitle}
-              </div>
-              <div className="text-xs text-zinc-400">{t.csvDropSub}</div>
-              <button
-                type="button"
-                onClick={handleDownloadSampleCsv}
-                className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#c6ff00] transition hover:border-[#c6ff00]/50 hover:bg-[#c6ff00]/10"
-              >
-                <Download className="h-3 w-3" aria-hidden="true" />
-                {t.downloadSampleCsv}
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center gap-2 focus-visible:rounded-xl">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#a78bfa]/15 text-[#c4b5fd]">
+                  <UploadCloud className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <div className="text-sm font-semibold text-white">{csvFile ? `Selected: ${csvFile.name}` : t.csvDropTitle}</div>
+                <div className="text-xs text-slate-400">{t.csvDropSub}</div>
               </button>
               <input ref={fileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => handleFilePick(e.target.files?.[0])} />
             </div>
-            <div className="flex justify-end">
-              <button type="submit" disabled={loading || !csvFile} className="btn-volt inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onClick={handleDownloadSampleCsv} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-[#ddd6fe] transition hover:border-[#c4b5fd]/55 hover:bg-white/[0.1]">
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.downloadSampleCsv}
+              </button>
+              <button type="submit" disabled={loading || !csvFile} className="btn-pearl inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm">
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
                 {t.btnCsv}
               </button>
@@ -280,22 +272,22 @@ export default function ScrapeInput({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-zinc-400">{t.presetsLabel}</span>
-          <button type="button" disabled={loading} onClick={() => runPreset('iphone')} className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-zinc-200 transition hover:border-[#c6ff00]/60 hover:text-[#c6ff00] disabled:opacity-50">{t.presetIphone}</button>
-          <button type="button" disabled={loading} onClick={() => runPreset('aijobs')} className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-zinc-200 transition hover:border-[#c6ff00]/60 hover:text-[#c6ff00] disabled:opacity-50">{t.presetAi}</button>
-          <button type="button" disabled={loading} onClick={() => runPreset('sample')} className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-zinc-200 transition hover:border-[#22f295]/60 hover:text-[#22f295] disabled:opacity-50">{t.presetSample}</button>
+          <span className="text-xs font-medium text-slate-400">{t.presetsLabel}</span>
+          <button type="button" disabled={loading} onClick={() => runPreset('iphone')} className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-[#c4b5fd]/55 hover:bg-[#a78bfa]/15 hover:text-white disabled:opacity-50">{t.presetIphone}</button>
+          <button type="button" disabled={loading} onClick={() => runPreset('aijobs')} className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-[#f9a8d4]/55 hover:bg-[#f472b6]/15 hover:text-white disabled:opacity-50">{t.presetAi}</button>
+          <button type="button" disabled={loading} onClick={() => runPreset('sample')} className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-[#5eead4]/55 hover:bg-[#5eead4]/15 hover:text-white disabled:opacity-50">{t.presetSample}</button>
         </div>
 
         {loading && (
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#c6ff00]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#ddd6fe]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#c4b5fd]" aria-hidden="true" />
             <span>{statusText || 'Reading reviews...'}</span>
           </div>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="mt-3 rounded-xl border border-[#ff3b6b]/45 bg-[#ff3b6b]/10 px-4 py-2.5 text-xs font-medium text-[#ffd1dc]">
+        <div role="alert" className="mt-3 rounded-xl border border-[#fb7185]/40 bg-[#fb7185]/12 px-4 py-2.5 text-xs font-medium text-rose-100">
           {error}
         </div>
       )}
