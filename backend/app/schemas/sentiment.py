@@ -129,3 +129,55 @@ class ModelMetricsSchema(BaseModel):
     classes: list[str]
     model_type: str
     trained_at: str | None = None
+
+
+class CompareSideInput(BaseModel):
+    mode: Literal["job", "product_url", "social_query", "raw_text"]
+    job_id: str | None = Field(default=None, max_length=120)
+    value: str = Field(default="", max_length=1000)
+    platform: str = Field(default="reddit", max_length=40)
+    texts: list[str] = Field(default_factory=list, max_length=1000)
+    max_items: int = Field(default=50, ge=5, le=200)
+    use_demo_fallback: bool = Field(default=True)
+    label: str | None = Field(default=None, max_length=80)
+
+
+class CompareRequest(BaseModel):
+    left: CompareSideInput
+    right: CompareSideInput
+    save_new_jobs: bool = Field(default=True)
+
+
+class CompareMetricDeltaSchema(BaseModel):
+    key: str
+    label: str
+    unit: str = ""
+    left_value: float | None = None
+    right_value: float | None = None
+    delta: float | None = None
+    winner: Literal["left", "right", "tie"]
+    higher_is_better: bool = True
+
+
+class CompareVerdictSchema(BaseModel):
+    winner: Literal["left", "right", "tie"]
+    winner_label: str
+    margin_points: int
+    headline: str
+    summary: str
+    confidence_note: str
+    left_edge: list[str] = Field(default_factory=list)
+    right_edge: list[str] = Field(default_factory=list)
+    shared_strengths: list[str] = Field(default_factory=list)
+    shared_risks: list[str] = Field(default_factory=list)
+    choose_left_if: str
+    choose_right_if: str
+    metrics: list[CompareMetricDeltaSchema] = Field(default_factory=list)
+    left_unique_keywords: list[str] = Field(default_factory=list)
+    right_unique_keywords: list[str] = Field(default_factory=list)
+
+
+class CompareResponseSchema(BaseModel):
+    left: DashboardResponseSchema
+    right: DashboardResponseSchema
+    comparison: CompareVerdictSchema

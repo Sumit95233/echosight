@@ -6,6 +6,7 @@ import csv
 import io
 import re
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -22,9 +23,12 @@ from app.database import (
     ping_db,
     save_analysis_job,
 )
-from app.ml import get_analyzer, reconstruct_dashboard_from_job
+from app.ml import build_comparison, get_analyzer, reconstruct_dashboard_from_job
 from app.ml.train import load_model_metrics, train_and_save_model
 from app.schemas import (
+    CompareRequest,
+    CompareResponseSchema,
+    CompareSideInput,
     DashboardResponseSchema,
     JobSummarySchema,
     ModelMetricsSchema,
@@ -475,3 +479,158 @@ def retrain_model(
         model_type=metrics["model_type"],
         trained_at=metrics["trained_at"],
     )
+
+
+def _resolve_compare_side(
+    *,
+    side_name: str,
+    side: CompareSideInput,
+    user_id: str,
+    save_new_jobs: bool,
+) -> DashboardResponseSchema:
+    if side.mode == "job":
+        if not side.job_id or not side.job_id.strip():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{side_name}: Please select a saved report to compare.",
+            )
+        job = get_job_by_id(side.job_id.strip(), user_id=user_id)
+        if job is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"{side_name}: Saved report not found.",
+            )
+        return DashboardResponseSchema(**reconstruct_dashboard_from_job(job))
+
+    limit = min(int(side.max_items), settings.MAX_SCRAPE_ITEMS)
+    if side.mode == "product_url":
+        url = side.value.strip()
+        if not url:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{side_name}: Please enter a product URL.",
+            )
+        try:
+            raw_items, scrape_mode = scrape_product_reviews(
+                url=url,
+                max_items=limit,
+                use_demo_fallback=side.use_demo_fallback,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"{side_name}: {exc}") from exc
+        if not raw_items:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"{side_name}: No reviews extracted from that URL.",
+            )
+        source_type = "product_url"
+        source_label = url
+        noun = "reviews"
+    elif side.mode == "social_query":
+        query = side.value.strip()
+        if not query:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{side_name}: Please enter a keyword or hashtag.",
+            )
+        raw_items, scrape_mode = scrape_social_posts(
+            query=query,
+            platform=side.platform,
+            max_items=limit,
+            use_demo_fallback=side.use_demo_fallback,
+        )
+        if not raw_items:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"{side_name}: No social posts retrieved for '{query}'.",
+            )
+        source_type = "social_query"
+        source_label = f"{query} ({side.platform.strip().lower()})"
+        noun = "posts"
+    else:
+        cleaned_lines = [line.strip() for line in side.texts if line and line.strip()]
+        if not cleaned_lines:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{side_name}: Paste at least one non-empty line to compare.",
+            )
+        cleaned_lines = cleaned_lines[: settings.MAX_CSV_ROWS]
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        raw_items = [
+            {"raw_text": txt, "author": f"Entry #{idx + 1}", "item_date": today, "rating": None}
+            for idx, txt in enumerate(cleaned_lines)
+        ]
+        scrape_mode = "direct"
+        source_type = "raw_text"
+        source_label = side.value.strip() or f"{side_name} Text Batch"
+        noun = "entries"
+
+    notice = _build_shortfall_notice(
+        requested=side.max_items if side.mode != "raw_text" else len(raw_items),
+        actual=len(raw_items),
+        noun=noun,
+        scrape_mode=scrape_mode,
+    )
+    if save_new_jobs:
+        return _persist_and_build_response(
+            user_id=user_id,
+            source_type=source_type,
+            source_label=source_label,
+            scrape_mode=scrape_mode,
+            raw_items=raw_items,
+            requested_items=side.max_items if side.mode != "raw_text" else len(raw_items),
+            notice=notice,
+        )
+
+    analyzer = get_analyzer()
+    analytics = analyzer.analyze_batch(raw_items, source_type=source_type, source_label=source_label)
+    return DashboardResponseSchema(
+        job_id=str(uuid.uuid4()),
+        source_type=source_type,
+        source_label=source_label,
+        created_at=datetime.now(timezone.utc).isoformat(),
+        scrape_mode=scrape_mode,
+        requested_items=side.max_items if side.mode != "raw_text" else len(raw_items),
+        notice=notice,
+        kpis=analytics["kpis"],
+        trends=analytics["trends"],
+        top_positive_keywords=analytics["top_positive_keywords"],
+        top_negative_keywords=analytics["top_negative_keywords"],
+        emotion_breakdown=analytics["emotion_breakdown"],
+        recommendation=analytics.get("recommendation"),
+        items=analytics["items"],
+    )
+
+
+@router.post("/compare", response_model=CompareResponseSchema)
+def compare_entities(
+    payload: CompareRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> CompareResponseSchema:
+    """Compare two products, social topics, text batches, or saved reports head-to-head."""
+    user_id = current_user["id"]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fut_left = pool.submit(
+            _resolve_compare_side,
+            side_name="Contender A",
+            side=payload.left,
+            user_id=user_id,
+            save_new_jobs=payload.save_new_jobs,
+        )
+        fut_right = pool.submit(
+            _resolve_compare_side,
+            side_name="Contender B",
+            side=payload.right,
+            user_id=user_id,
+            save_new_jobs=payload.save_new_jobs,
+        )
+        left_res = fut_left.result()
+        right_res = fut_right.result()
+
+    comparison = build_comparison(
+        left_res.model_dump(),
+        right_res.model_dump(),
+        left_label=payload.left.label,
+        right_label=payload.right.label,
+    )
+    return CompareResponseSchema(left=left_res, right=right_res, comparison=comparison)

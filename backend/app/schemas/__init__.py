@@ -14,6 +14,11 @@ from .auth import (
 )
 from .sentiment import (
     AnalyzedItemSchema,
+    CompareMetricDeltaSchema,
+    CompareRequest,
+    CompareResponseSchema,
+    CompareSideInput,
+    CompareVerdictSchema,
     DashboardResponseSchema,
     JobSummarySchema,
     KeywordStatSchema,
@@ -29,6 +34,11 @@ from .sentiment import (
 
 __all__ = [
     "AnalyzedItemSchema",
+    "CompareMetricDeltaSchema",
+    "CompareRequest",
+    "CompareResponseSchema",
+    "CompareSideInput",
+    "CompareVerdictSchema",
     "AuthResponse",
     "DashboardResponseSchema",
     "EmailStatusResponse",
