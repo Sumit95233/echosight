@@ -33,7 +33,8 @@ class Settings(BaseSettings):
     DATA_PATH: str = "./data/sample_dataset.csv"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     SCRAPE_TIMEOUT: int = 15
-    MAX_SCRAPE_ITEMS: int = 50
+    MAX_SCRAPE_ITEMS: int = 200
+    MAX_CSV_ROWS: int = 1000
     USER_AGENT: str = (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) "
