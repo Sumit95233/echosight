@@ -9,6 +9,7 @@
 ![scikit-learn](https://img.shields.io/badge/Hybrid_ML-90.0%25_Acc-2DD4A0?style=flat-square&logo=scikitlearn&logoColor=0B0A09)
 ![SQLite](https://img.shields.io/badge/SQLite3-WAL_Mode-C88A3E?style=flat-square&logo=sqlite&logoColor=FAF6F0)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-3.4-F5D799?style=flat-square&logo=tailwindcss&logoColor=0B0A09)
+![Uptime Monitor](https://github.com/Sumit95233/echosight/actions/workflows/keep-alive.yml/badge.svg)
 
 ---
 
@@ -277,6 +278,7 @@ echosight/
 │       │   └── History.jsx           # Lazy-loaded saved jobs archive
 │       ├── services/api.js           # Axios client (45s timeout, JWT header, Blob CSV)
 │       └── App.jsx                   # Route lazy splitting & toast manager
+├── .github/workflows/keep-alive.yml  # Free 15-min uptime monitor & serverless keep-alive
 ├── docs/screenshots/                 # 8 Retina cropped screenshots powering this README
 ├── PROGRESS.md
 ├── .gitignore
@@ -289,6 +291,13 @@ echosight/
 - Deployed as a unified **Vercel Services (Beta)** project ([`vercel.json`](vercel.json)) routing `/api/*`, `/docs`, `/openapi.json`, and `/redoc` to FastAPI (`backend/main.py`) and `/*` to the Vite SPA (`frontend/`).
 - Lightweight NLTK archives (`vader_lexicon.zip` + `stopwords.zip`, `125 KB` total) are bundled in `backend/nltk_data/` for fast cold starts (`~1.0 s`) with zero runtime network downloads.
 - On Vercel's read-only serverless filesystem, SQLite automatically uses `/tmp/echosight.db` with lazy idempotent schema initialization. **Note:** `/tmp` is ephemeral across cold starts — for permanent multi-user persistence across instances, connect a managed PostgreSQL database (e.g. Neon via Vercel Marketplace).
+
+### Always-Active Free Keep-Alive & Uptime Monitoring
+- **Frontend (24/7 CDN):** Vercel serves the Vite SPA globally with zero sleep downtime.
+- **Automated 15-Min Health Checks:** [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) pings `/`, `/api/health`, and `/api/auth/email-status` every 15 minutes for **free** (unlimited minutes on public GitHub repos; ~2,880 req/mo, **<0.3%** of Vercel Hobby limits), writes latency tables to GitHub Actions Step Summaries, and triggers email alerts if any check fails after 3 retries.
+- **Custom Domain Override:** Set optional GitHub Repository Variable `APP_URL` to point the monitor at another domain.
+- **Optional 5-Min Strict Cron:** GitHub Actions `cron` can drift a few minutes under load; for exact 5-minute external monitoring, add `https://echosight-blue.vercel.app/api/health` on free **UptimeRobot** or **cron-job.org**.
+- **60-Day GitHub Note:** GitHub pauses scheduled workflows only if a repo has zero commits for 60 days — one click on *Enable workflow* restores it anytime.
 
 ## Security Highlights
 - **Authentication:** stdlib `scrypt` password hashing, HS256 `PyJWT` tokens, server-side SQLite session revocation on logout.
