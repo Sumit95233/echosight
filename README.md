@@ -29,6 +29,8 @@ Choose from **Product URL**, **Social Media**, **Paste Text**, or **Upload CSV**
 ### 2b. Head-to-Head Compare Mode (`Product A vs Product B`)
 Pit any two **Product URLs**, **Social Topics**, **Raw Text batches**, or **Saved History Reports** side-by-side (parallel `POST /api/compare` with strict user isolation): instant **Winner Verdict**, **tug-of-war scorecard bars**, grouped Recharts comparison chart, **Where A Leads / Where B Leads** edges, shared strengths/risks, real evidence quotes, `Swap A ↔ B`, and one-click `Copy Summary`.
 
+![EchoSight Compare Mode](docs/screenshots/09-compare-mode.png)
+
 ### 3. Smart Buyer Opinion — Should You Buy This? (Pros, Cons & Evidence)
 EchoSight goes beyond raw charts to help customers decide: it computes a **Buy / Signal Score (`0–100`)**, **Action Verdict** (`Buy` / `Consider` / `Wait` / `Skip`), sample **Reliability** badge, average star rating, distinct **Advantages & Disadvantages** mined from real buyer quotes, **Best For / Skip If** lists, and actionable **Before You Decide** tips.
 
