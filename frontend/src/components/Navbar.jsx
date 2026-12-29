@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import {
-  Activity,
   Clock,
   Download,
   Globe,
@@ -8,9 +7,10 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
-  Zap,
+  Sparkles,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import BrandMark from './BrandMark';
 
 export default function Navbar({
   activeTab,
@@ -36,21 +36,19 @@ export default function Navbar({
     .join('');
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#060608]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#07080d]/55 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
         <button
           type="button"
           onClick={() => onTabChange('dashboard')}
           className="flex items-center gap-2.5 text-left transition hover:opacity-90"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c6ff00] text-[#09090b] shadow-[0_0_22px_rgba(198,255,0,0.28)]">
-            <Activity className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-          </div>
+          <BrandMark size="md" />
           <div>
-            <div className="font-display text-base font-extrabold leading-tight tracking-tight text-[#fafaf9]">
-              ECHOSIGHT
+            <div className="text-[15px] font-bold leading-tight tracking-[-0.02em] text-white">
+              EchoSight
             </div>
-            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#c6ff00]">
+            <div className="text-[10px] font-medium tracking-[0.04em] text-slate-400">
               {t.brandSub}
             </div>
           </div>
@@ -58,7 +56,7 @@ export default function Navbar({
 
         <nav
           aria-label="Primary navigation"
-          className="flex items-center gap-1 rounded-full border border-white/10 bg-[#0d0d11]/95 p-1"
+          className="flex items-center gap-1 rounded-full border border-white/[0.11] bg-white/[0.045] p-1 backdrop-blur-xl"
         >
           {[
             { id: 'dashboard', label: t.navHome, icon: Home },
@@ -70,15 +68,15 @@ export default function Navbar({
                 key={id}
                 type="button"
                 onClick={() => onTabChange(id)}
-                className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition sm:text-sm ${
-                  active ? 'text-[#09090b]' : 'text-zinc-400 hover:text-zinc-100'
+                className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-[13px] ${
+                  active ? 'text-[#090b12]' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="nav-active-pill"
                     transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                    className="absolute inset-0 -z-10 rounded-full bg-[#c6ff00] shadow-[0_0_18px_rgba(198,255,0,0.35)]"
+                    className="absolute inset-0 -z-10 rounded-full bg-gradient-to-b from-white to-[#e6ebf5] shadow-[0_6px_20px_-6px_rgba(255,255,255,0.45)]"
                   />
                 )}
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -93,20 +91,20 @@ export default function Navbar({
             type="button"
             onClick={toggleLang}
             aria-label="Switch language between English and Hinglish"
-            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0d0d11] px-2.5 py-1.5 font-mono text-[10px] font-bold text-zinc-200 transition hover:border-[#c6ff00]/60 hover:text-[#c6ff00]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold text-slate-200 backdrop-blur-md transition hover:border-[#c4b5fd]/50 hover:bg-white/[0.09] hover:text-white"
           >
-            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <Globe className="h-3.5 w-3.5 text-[#c4b5fd]" aria-hidden="true" />
             {lang === 'en' ? 'EN / हिं' : 'हिं / EN'}
           </button>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0d0d11] px-2.5 py-1.5 font-mono text-[10px] font-semibold text-zinc-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-slate-300">
             <span
               className={`h-2 w-2 rounded-full ${
                 apiOnline === null
                   ? 'bg-[#fbbf24]'
                   : apiOnline
-                    ? 'beacon-dot bg-[#22f295] shadow-[0_0_8px_rgba(34,242,149,0.9)]'
-                    : 'bg-[#ff3b6b]'
+                    ? 'live-pulse bg-[#34d399] shadow-[0_0_10px_rgba(52,211,153,0.85)]'
+                    : 'bg-[#fb7185]'
               }`}
             />
             <span className="hidden sm:inline">
@@ -119,11 +117,15 @@ export default function Navbar({
             onClick={onRetrain}
             disabled={retraining || !apiOnline}
             title={t.retrainTitle}
-            className="hidden items-center gap-1.5 rounded-full border border-[#c6ff00]/30 bg-[#c6ff00]/[0.08] px-3 py-1.5 font-mono text-[10px] font-bold text-[#c6ff00] transition hover:border-[#c6ff00]/60 hover:bg-[#c6ff00]/15 disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-[#a78bfa]/30 bg-[#a78bfa]/[0.1] px-3 py-1.5 font-mono text-[11px] font-semibold text-[#ddd6fe] transition hover:border-[#c4b5fd]/55 hover:bg-[#a78bfa]/20 disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex"
           >
-            {retraining ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <Zap className="h-3 w-3" aria-hidden="true" />}
+            {retraining ? (
+              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="h-3 w-3 text-[#f9a8d4]" aria-hidden="true" />
+            )}
             <span className="tabular-nums">AI {accuracyPct}</span>
-            {!retraining && <RefreshCw className="h-3 w-3 opacity-60" aria-hidden="true" />}
+            {!retraining && <RefreshCw className="h-3 w-3 opacity-65" aria-hidden="true" />}
           </button>
 
           {activeJobId && (
@@ -131,27 +133,31 @@ export default function Navbar({
               type="button"
               onClick={() => onExportCsv(activeJobId, activeJobLabel)}
               disabled={exporting}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#131319] px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:border-[#c6ff00]/50 hover:text-[#c6ff00] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:border-[#5eead4]/50 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
             >
-              {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#c6ff00]" aria-hidden="true" /> : <Download className="h-3.5 w-3.5 text-[#c6ff00]" aria-hidden="true" />}
+              {exporting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5eead4]" aria-hidden="true" />
+              ) : (
+                <Download className="h-3.5 w-3.5 text-[#5eead4]" aria-hidden="true" />
+              )}
               <span className="hidden sm:inline">{t.exportBtn}</span>
             </button>
           )}
 
           {user && (
-            <div className="flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0d0d11] py-1 pl-1 pr-1.5">
+            <div className="flex items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.045] py-1 pl-1 pr-1.5 backdrop-blur-md">
               <div
                 aria-hidden="true"
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-[#c6ff00]/40 bg-[#1a1a22] font-mono text-[11px] font-bold text-[#c6ff00]"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#a78bfa]/35 via-[#f472b6]/30 to-[#5eead4]/25 text-[11px] font-bold text-white ring-1 ring-white/20"
               >
                 {initials || 'U'}
               </div>
               <div className="hidden leading-tight xl:block">
-                <div className="max-w-[100px] truncate text-xs font-bold text-zinc-100">
+                <div className="max-w-[110px] truncate text-xs font-semibold text-white">
                   {user.full_name}
                 </div>
                 {user.role === 'demo' && (
-                  <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#22f295]">
+                  <div className="text-[9px] font-semibold uppercase tracking-wider text-[#5eead4]">
                     {t.demoBadge}
                   </div>
                 )}
@@ -161,7 +167,7 @@ export default function Navbar({
                 onClick={onLogout}
                 title={t.logout}
                 aria-label={t.logout}
-                className="inline-flex items-center justify-center rounded-full p-1.5 text-zinc-400 transition hover:bg-[#ff3b6b]/15 hover:text-[#ff3b6b]"
+                className="inline-flex items-center justify-center rounded-full p-1.5 text-slate-400 transition hover:bg-[#fb7185]/15 hover:text-[#fb7185]"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
