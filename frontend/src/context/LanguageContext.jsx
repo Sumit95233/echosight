@@ -64,6 +64,7 @@ const STRINGS = {
     csvDropTitle: 'Select or drop a CSV file',
     csvDropSub: 'Requires a text, review, or comment column. Optional: author, date.',
     qtyLabel: 'Limit',
+    limitHint: 'If fewer items exist online, all available items are analyzed.',
     btnProduct: 'Analyze Reviews',
     btnSocial: 'Analyze Posts',
     btnText: 'Analyze Text',
