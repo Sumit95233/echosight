@@ -1,5 +1,7 @@
 # EchoSight — Solaris Sentiment Intelligence & Buyer Decision Platform
 
+> **Live App:** https://echosight-blue.vercel.app &nbsp;|&nbsp; **API Docs:** https://echosight-blue.vercel.app/docs
+
 **EchoSight** is a fast, full-stack sentiment intelligence and **customer decision-assistant** web application that collects product reviews, social media threads, raw text, or CSV datasets — scores emotional tone using a **vectorized Hybrid ML engine (55% scikit-learn TF-IDF + Logistic Regression & 45% NLTK VADER)** — and turns raw feedback into an honest **Should You Buy This? Verdict** complete with **Buy/Signal Score (0–100)**, **Advantages (Pros)**, **Disadvantages (Cons)** with real evidence quotes, **Best For / Skip If** guidance, **Before You Decide** tips, interactive Recharts analytics, and a secure SQLite3 archive.
 
 ![React](https://img.shields.io/badge/React-18.3-FAF6F0?style=flat-square&logo=react&logoColor=0B0A09)
@@ -270,6 +272,11 @@ echosight/
 ```
 
 ---
+
+## Vercel Deployment Notes
+- Deployed as a unified **Vercel Services (Beta)** project ([`vercel.json`](vercel.json)) routing `/api/*`, `/docs`, `/openapi.json`, and `/redoc` to FastAPI (`backend/main.py`) and `/*` to the Vite SPA (`frontend/`).
+- Lightweight NLTK archives (`vader_lexicon.zip` + `stopwords.zip`, `125 KB` total) are bundled in `backend/nltk_data/` for fast cold starts (`~1.0 s`) with zero runtime network downloads.
+- On Vercel's read-only serverless filesystem, SQLite automatically uses `/tmp/echosight.db` with lazy idempotent schema initialization. **Note:** `/tmp` is ephemeral across cold starts — for permanent multi-user persistence across instances, connect a managed PostgreSQL database (e.g. Neon via Vercel Marketplace).
 
 ## Security Highlights
 - **Authentication:** stdlib `scrypt` password hashing, HS256 `PyJWT` tokens, server-side SQLite session revocation on logout.
