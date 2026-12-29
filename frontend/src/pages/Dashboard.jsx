@@ -125,7 +125,7 @@ export default function Dashboard({
       {!loading && data && (
         <div ref={resultsRef} className="scroll-mt-20 space-y-5">
           <SentimentOrbWidget data={data} onNotify={onNotify} />
-          <KpiCards kpis={data.kpis} scrapeMode={data.scrape_mode} />
+          <KpiCards kpis={data.kpis} scrapeMode={data.scrape_mode} requestedItems={data.requested_items} />
 
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="lg:col-span-8">
