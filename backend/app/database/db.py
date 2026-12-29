@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -12,9 +13,92 @@ from typing import Any
 from app.config import settings
 
 
+_INIT_LOCK = threading.Lock()
+_INITIALIZED_DB_PATH: str | None = None
+
+
+def _ensure_schema_on_conn(conn: sqlite3.Connection) -> None:
+    """Create tables, WAL pragmas, and idempotent migrations on an open connection."""
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id TEXT PRIMARY KEY,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            last_login_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS sessions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            token_jti TEXT NOT NULL UNIQUE,
+            expires_at TEXT NOT NULL,
+            revoked INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS analysis_jobs (
+            id TEXT PRIMARY KEY,
+            user_id TEXT,
+            source_type TEXT NOT NULL,
+            source_label TEXT NOT NULL,
+            scrape_mode TEXT NOT NULL DEFAULT 'direct',
+            total_items INTEGER NOT NULL,
+            positive_count INTEGER NOT NULL,
+            neutral_count INTEGER NOT NULL,
+            negative_count INTEGER NOT NULL,
+            avg_compound REAL NOT NULL,
+            net_sentiment_score REAL NOT NULL,
+            model_used TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS analyzed_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            job_id TEXT NOT NULL,
+            author TEXT,
+            raw_text TEXT NOT NULL,
+            cleaned_text TEXT NOT NULL,
+            sentiment TEXT NOT NULL,
+            confidence REAL NOT NULL,
+            vader_compound REAL NOT NULL,
+            ml_probability REAL NOT NULL,
+            emotion_tag TEXT NOT NULL,
+            item_date TEXT NOT NULL,
+            rating REAL,
+            keywords_json TEXT NOT NULL,
+            FOREIGN KEY (job_id) REFERENCES analysis_jobs(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+        CREATE INDEX IF NOT EXISTS idx_sessions_jti ON sessions(token_jti);
+        CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+        CREATE INDEX IF NOT EXISTS idx_analyzed_items_job_id ON analyzed_items(job_id);
+        CREATE INDEX IF NOT EXISTS idx_analysis_jobs_created_at ON analysis_jobs(created_at DESC);
+        """
+    )
+    cols = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(analysis_jobs)").fetchall()
+    }
+    if "user_id" not in cols:
+        conn.execute("ALTER TABLE analysis_jobs ADD COLUMN user_id TEXT;")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_analysis_jobs_user_id ON analysis_jobs(user_id);"
+    )
+
+
 @contextmanager
 def get_connection() -> Generator[sqlite3.Connection, None, None]:
-    """Yield a sqlite3 connection with Row factory and foreign keys enabled."""
+    """Yield a sqlite3 connection with Row factory, WAL pragmas, and lazy schema init."""
+    global _INITIALIZED_DB_PATH
     db_path = settings.database_file
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), timeout=30.0)
@@ -24,6 +108,12 @@ def get_connection() -> Generator[sqlite3.Connection, None, None]:
     conn.execute("PRAGMA synchronous = NORMAL;")
     conn.execute("PRAGMA temp_store = MEMORY;")
     conn.execute("PRAGMA cache_size = -16000;")
+    db_key = str(db_path)
+    if _INITIALIZED_DB_PATH != db_key or not db_path.exists():
+        with _INIT_LOCK:
+            if _INITIALIZED_DB_PATH != db_key or not db_path.exists():
+                _ensure_schema_on_conn(conn)
+                _INITIALIZED_DB_PATH = db_key
     try:
         yield conn
         conn.commit()
@@ -36,88 +126,10 @@ def get_connection() -> Generator[sqlite3.Connection, None, None]:
 
 def init_db() -> None:
     """Create normalized tables and run idempotent column migrations."""
+    global _INITIALIZED_DB_PATH
     with get_connection() as conn:
-        conn.execute("PRAGMA journal_mode = WAL;")
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id TEXT PRIMARY KEY,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                password_hash TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'user',
-                is_active INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL,
-                last_login_at TEXT
-            );
-
-            CREATE TABLE IF NOT EXISTS sessions (
-                id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                token_jti TEXT NOT NULL UNIQUE,
-                expires_at TEXT NOT NULL,
-                revoked INTEGER NOT NULL DEFAULT 0,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS analysis_jobs (
-                id TEXT PRIMARY KEY,
-                user_id TEXT,
-                source_type TEXT NOT NULL,
-                source_label TEXT NOT NULL,
-                scrape_mode TEXT NOT NULL DEFAULT 'direct',
-                total_items INTEGER NOT NULL,
-                positive_count INTEGER NOT NULL,
-                neutral_count INTEGER NOT NULL,
-                negative_count INTEGER NOT NULL,
-                avg_compound REAL NOT NULL,
-                net_sentiment_score REAL NOT NULL,
-                model_used TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS analyzed_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                job_id TEXT NOT NULL,
-                author TEXT,
-                raw_text TEXT NOT NULL,
-                cleaned_text TEXT NOT NULL,
-                sentiment TEXT NOT NULL,
-                confidence REAL NOT NULL,
-                vader_compound REAL NOT NULL,
-                ml_probability REAL NOT NULL,
-                emotion_tag TEXT NOT NULL,
-                item_date TEXT NOT NULL,
-                rating REAL,
-                keywords_json TEXT NOT NULL,
-                FOREIGN KEY (job_id) REFERENCES analysis_jobs(id) ON DELETE CASCADE
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_users_email
-                ON users(email);
-            CREATE INDEX IF NOT EXISTS idx_sessions_jti
-                ON sessions(token_jti);
-            CREATE INDEX IF NOT EXISTS idx_sessions_user_id
-                ON sessions(user_id);
-            CREATE INDEX IF NOT EXISTS idx_analyzed_items_job_id
-                ON analyzed_items(job_id);
-            CREATE INDEX IF NOT EXISTS idx_analysis_jobs_created_at
-                ON analysis_jobs(created_at DESC);
-            """
-        )
-
-        # Idempotent migration for pre-auth SQLite databases missing analysis_jobs.user_id.
-        cols = {
-            row["name"]
-            for row in conn.execute("PRAGMA table_info(analysis_jobs)").fetchall()
-        }
-        if "user_id" not in cols:
-            conn.execute("ALTER TABLE analysis_jobs ADD COLUMN user_id TEXT;")
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_analysis_jobs_user_id ON analysis_jobs(user_id);"
-        )
+        _ensure_schema_on_conn(conn)
+        _INITIALIZED_DB_PATH = str(settings.database_file)
 
 
 # ---------------------------------------------------------------------------
