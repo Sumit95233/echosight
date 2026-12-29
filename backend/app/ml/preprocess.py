@@ -7,19 +7,14 @@ import os
 import re
 from pathlib import Path
 from collections import Counter
+from typing import Any
 
 import nltk
 from nltk.corpus import stopwords
-from nltk.stem import WordNetLemmatizer
-from nltk.tokenize import word_tokenize
 
 _REQUIRED_NLTK: tuple[tuple[str, str], ...] = (
     ("sentiment/vader_lexicon.zip", "vader_lexicon"),
     ("corpora/stopwords", "stopwords"),
-    ("corpora/wordnet", "wordnet"),
-    ("corpora/omw-1.4", "omw-1.4"),
-    ("tokenizers/punkt", "punkt"),
-    ("tokenizers/punkt_tab", "punkt_tab"),
 )
 
 NEGATION_WORDS = frozenset(
@@ -121,7 +116,7 @@ _CONTRACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 
 _NLTK_READY = False
 _STOPWORDS: frozenset[str] = FALLBACK_STOPWORDS
-_LEMMATIZER: WordNetLemmatizer | None = None
+_LEMMATIZER: Any = None
 
 
 _BUNDLED_NLTK_DIR = Path(__file__).resolve().parent.parent.parent / "nltk_data"
@@ -158,20 +153,18 @@ def ensure_nltk_resources() -> None:
     except Exception:
         _STOPWORDS = FALLBACK_STOPWORDS - NEGATION_WORDS
 
-    try:
-        _LEMMATIZER = WordNetLemmatizer()
-        _LEMMATIZER.lemmatize("running")
-    except Exception:
-        _LEMMATIZER = None
+    # Keep tokenization/normalization deterministic across local and serverless builds
+    # (avoids WordNet train/serve skew when deploying lightweight serverless bundles).
+    _LEMMATIZER = None
 
     _NLTK_READY = True
 
 
+_TOKEN_FALLBACK_RE = re.compile(r"[a-z']+")
+
+
 def _safe_tokenize(text: str) -> list[str]:
-    try:
-        return word_tokenize(text)
-    except Exception:
-        return re.findall(r"[a-z']+", text)
+    return _TOKEN_FALLBACK_RE.findall(text)
 
 
 def _safe_lemmatize(token: str) -> str:
