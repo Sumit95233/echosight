@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, Radio } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { formatSourceLabel } from '../utils/format';
 import AnimatedNumber from './AnimatedNumber';
 import Scene3D from './Scene3D';
 
@@ -40,7 +41,7 @@ export default function SentimentOrbWidget({ data, onNotify }) {
   const handleCopySummary = async () => {
     const k = data.kpis || {};
     const summary = [
-      `EchoSight Report: ${data.source_label}`,
+      `EchoSight Report: ${formatSourceLabel(data.source_label)}`,
       `Overall Mood: ${verdict} (Score: ${net > 0 ? '+' : ''}${net})`,
       `Total Checked: ${k.total_items} | Happy: ${k.positive_pct}% (${k.positive_count}) | Okay: ${k.neutral_pct}% (${k.neutral_count}) | Unhappy: ${k.negative_pct}% (${k.negative_count})`,
       `Main Feeling: ${dominantEmotion}`,
@@ -73,7 +74,7 @@ export default function SentimentOrbWidget({ data, onNotify }) {
           </div>
 
           <div>
-            <p className="break-all font-mono text-xs text-zinc-400">{data.source_label}</p>
+            <p title={data.source_label} className="truncate text-sm font-semibold text-zinc-300">{formatSourceLabel(data.source_label)}</p>
             <h2 className={`mt-1 font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl ${toneColor}`}>
               {verdict}
             </h2>
