@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Copy, Radio } from 'lucide-react';
+import { Check, Copy, Info, Radio } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { formatSourceLabel } from '../utils/format';
 import AnimatedNumber from './AnimatedNumber';
@@ -17,6 +17,14 @@ export default function SentimentOrbWidget({ data, onNotify }) {
   const posPct = Number(k.positive_pct ?? 0);
   const neuPct = Number(k.neutral_pct ?? 0);
   const negPct = Number(k.negative_pct ?? 0);
+  const actualCount = Number(k.total_items ?? 0);
+  const requestedCount = data.requested_items != null ? Number(data.requested_items) : null;
+  const hasShortfall = requestedCount != null && requestedCount > actualCount;
+  const noticeText =
+    data.notice ||
+    (hasShortfall
+      ? `Requested ${requestedCount} items, found ${actualCount} available. Analyzed all ${actualCount}.`
+      : null);
 
   const badgeMap = {
     live: { label: t.modeLive, cls: 'text-[#2DD4A0] border-[#2DD4A0]/35 bg-[#2DD4A0]/[0.12]' },
@@ -127,6 +135,23 @@ export default function SentimentOrbWidget({ data, onNotify }) {
           <span className="text-[#F43F5E]">Negative {negPct.toFixed(1)}% ({k.negative_count})</span>
         </div>
       </div>
+
+      {noticeText && (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E8B86D]/30 bg-[#E8B86D]/[0.08] px-3 py-2 text-xs text-[#F5D799]"
+        >
+          <div className="flex items-center gap-2">
+            <Info className="h-3.5 w-3.5 shrink-0 text-[#E8B86D]" aria-hidden="true" />
+            <span>{noticeText}</span>
+          </div>
+          {hasShortfall && (
+            <span className="rounded-md border border-[#E8B86D]/35 bg-[#090807]/60 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#F5D799]">
+              {actualCount} / {requestedCount}
+            </span>
+          )}
+        </div>
+      )}
     </motion.section>
   );
 }
