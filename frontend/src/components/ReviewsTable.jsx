@@ -99,7 +99,7 @@ export default function ReviewsTable({ items, externalKeyword, onClearKeyword })
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A095]" aria-hidden="true" />
-            <input type="search" aria-label={t.tblSearch} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.tblSearch} className="solaris-input h-9 w-56 pl-8 pr-3 text-xs" />
+            <input type="search" aria-label={t.tblSearch} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.tblSearch} className="solaris-input h-9 w-64 pl-8 pr-3 text-xs" />
           </div>
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort records" className="solaris-input h-9 px-2.5 text-xs">
             <option value="newest" className="bg-[#12100E] text-[#FAF6F0]">{t.sortNewest}</option>
