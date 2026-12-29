@@ -1,9 +1,7 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
-  Check,
-  Copy,
   Eye,
   EyeOff,
   Loader2,
@@ -17,7 +15,7 @@ import {
 } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
 import MagneticButton from '../components/MagneticButton';
-import SentimentGlobe3D from '../components/SentimentGlobe3D';
+const SentimentGlobe3D = lazy(() => import('../components/SentimentGlobe3D'));
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -141,7 +139,6 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
   const accuracyPct =
@@ -159,16 +156,6 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
         : /[A-Z]/.test(password) && /[^a-zA-Z0-9]/.test(password) && password.length >= 10
           ? 3
           : 2;
-
-  const handleCopyCreds = async () => {
-    try {
-      await navigator.clipboard.writeText('demo@echosight.ai / EchoSight@2026!');
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Ignore clipboard failures in restricted browsers.
-    }
-  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -218,12 +205,18 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
 
       {/* Full-bleed velvet GLSL 3D wave subtly tinted by the active preview scenario */}
       <div className="pointer-events-none fixed inset-0 z-0">
-        <SentimentGlobe3D
-          positiveRatio={activePreview.pos / 100}
-          neutralRatio={activePreview.neu / 100}
-          negativeRatio={activePreview.neg / 100}
-          className="h-full w-full"
-        />
+        <Suspense
+          fallback={
+            <div className="h-full w-full bg-[radial-gradient(ellipse_68%_48%_at_55%_78%,rgba(232,184,109,0.16),transparent_70%)]" />
+          }
+        >
+          <SentimentGlobe3D
+            positiveRatio={activePreview.pos / 100}
+            neutralRatio={activePreview.neu / 100}
+            negativeRatio={activePreview.neg / 100}
+            className="h-full w-full"
+          />
+        </Suspense>
       </div>
 
       {/* Editorial scrim keeping left typography razor-sharp and horizon warm */}
@@ -697,17 +690,9 @@ export default function AuthPage({ apiOnline, modelMetrics }) {
               {t.demoBtn}
             </MagneticButton>
 
-            <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-[#E8B86D]/[0.16] bg-[#090807]/85 px-3 py-2 font-mono text-[10px] text-[#A8A095]">
-              <span className="truncate">demo@echosight.ai · EchoSight@2026!</span>
-              <button
-                type="button"
-                onClick={handleCopyCreds}
-                className="inline-flex shrink-0 items-center gap-1 rounded border border-[#E8B86D]/25 bg-[#E8B86D]/[0.1] px-2 py-0.5 text-[10px] font-semibold text-[#F5D799] transition hover:bg-[#E8B86D]/20"
-              >
-                {copied ? <Check className="h-3 w-3 text-[#2DD4A0]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
-                {copied ? t.copiedCreds : t.copyCreds}
-              </button>
-            </div>
+            <p className="mt-4 text-center text-[11px] text-[#8E867B]">
+              One-click sandbox · No credentials required
+            </p>
           </div>
         </motion.section>
       </main>
