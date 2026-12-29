@@ -70,7 +70,7 @@ export default function BuyerVerdictCard({ recommendation, sourceType = 'product
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${style.badgeBg}`}
             >
               <VerdictIcon className="h-3 w-3" aria-hidden="true" />
-              {recommendation.action_label} · {recommendation.verdict}
+              {recommendation.action_label}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] text-[#C7BFB4]">
               <ShieldCheck className="h-3 w-3 text-[#E8B86D]" aria-hidden="true" />
