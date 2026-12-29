@@ -37,7 +37,7 @@ function DriverPanel({ title, subtitle, data, color, activeKeyword, onKeywordCli
               <XAxis type="number" allowDecimals={false} tick={{ fill: '#A8A095', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: 'rgba(255,255,255,0.1)' }} tickLine={false} />
               <YAxis type="category" dataKey="keyword" width={104} tick={{ fill: '#FAF6F0', fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip cursor={{ fill: 'rgba(232,184,109,0.05)' }} content={<DriverTooltip color={color} />} />
-              <Bar dataKey="count" radius={[0, 5, 5, 0]} barSize={16} className="cursor-pointer" onClick={(entry) => { if (entry?.keyword && onKeywordClick) onKeywordClick(entry.keyword); }}>
+              <Bar dataKey="count" radius={[0, 5, 5, 0]} barSize={16} isAnimationActive={false} className="cursor-pointer" onClick={(entry) => { if (entry?.keyword && onKeywordClick) onKeywordClick(entry.keyword); }}>
                 {safeData.map((entry) => {
                   const isActive = activeKeyword && activeKeyword.toLowerCase() === entry.keyword.toLowerCase();
                   return <Cell key={entry.keyword} fill={isActive ? '#E8B86D' : color} fillOpacity={activeKeyword ? (isActive ? 1 : 0.3) : 0.9} />;
