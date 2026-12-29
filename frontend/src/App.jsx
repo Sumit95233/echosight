@@ -177,11 +177,11 @@ function EchoSightWorkspace({ notify }) {
   if (initializing) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-xl shadow-indigo-500/35">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#c6ff00] text-[#09090b] shadow-[0_0_32px_rgba(198,255,0,0.35)]">
           <Activity className="h-7 w-7" aria-hidden="true" />
         </div>
         <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
-          <Loader2 className="h-4 w-4 animate-spin text-cyan-400" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin text-[#c6ff00]" aria-hidden="true" />
           Restoring EchoSight session...
         </div>
       </div>
@@ -261,9 +261,8 @@ function EchoSightWorkspace({ notify }) {
         )}
       </AnimatePresence>
 
-      <footer className="border-t border-slate-400/10 py-5 text-center text-xs text-slate-500">
-        EchoSight · FastAPI + JWT/scrypt · NLTK VADER + scikit-learn · SQLite3 · React,
-        Three.js, Framer Motion, Tailwind &amp; Recharts
+      <footer className="border-t border-white/[0.07] py-5 text-center font-mono text-[11px] tracking-wider text-zinc-500">
+        ECHOSIGHT // SIGNAL LAB V2 · FastAPI + JWT/scrypt · NLTK VADER + TF-IDF · SQLite3 · Three.js · Recharts
       </footer>
     </div>
   );
