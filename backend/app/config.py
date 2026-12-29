@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 from pathlib import Path
 
@@ -60,8 +61,16 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     @property
+    def is_vercel(self) -> bool:
+        return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+    @property
     def database_file(self) -> Path:
-        return _resolve_path(self.DATABASE_PATH)
+        raw = self.DATABASE_PATH.strip()
+        # Vercel's deployment filesystem is read-only; default relative SQLite path to /tmp.
+        if self.is_vercel and raw in {"./echosight.db", "echosight.db"}:
+            return Path("/tmp/echosight.db")
+        return _resolve_path(raw)
 
     @property
     def model_directory(self) -> Path:
