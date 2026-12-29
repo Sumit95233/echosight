@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import WebGLErrorBoundary, { useWebGLSupport } from './WebGLErrorBoundary';
@@ -39,6 +39,8 @@ function FloatingWaveGrid({ sentiment = 'neutral', reducedMotion = false }) {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     return { geometry: geo, basePositions: base };
   }, []);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
